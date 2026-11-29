@@ -192,6 +192,33 @@
             border-radius: 6px;
         }
 
+        #connect-banner {
+            display: none;
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(16, 185, 129, 0.94);
+            color: #06281e;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            z-index: 20;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+        #connect-banner button {
+            margin-left: 10px;
+            background: #064e3b;
+            color: #ecfdf5;
+            border: none;
+            border-radius: 5px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
         #gizmo-guide {
             display: none;
             position: absolute;
@@ -217,7 +244,7 @@
             box-shadow: 0 10px 25px rgba(0,0,0,0.6);
             border-radius: 8px;
             padding: 6px;
-            min-width: 210px;
+            min-width: 225px;
         }
         .menu-item {
             padding: 8px 12px;
@@ -244,6 +271,11 @@
 <body>
 
     <button id="btn-open-panel" onclick="toggleUIPanel(true)">☰ Mở bảng khối</button>
+
+    <div id="connect-banner">
+        <span id="connect-banner-text">🔗 Bước 1/2: Click chọn điểm trên xe để gắn khối</span>
+        <button onclick="cancelLinkMode()">Hủy</button>
+    </div>
 
     <div id="ui-panel">
         <div class="panel-header">
@@ -548,9 +580,9 @@
         <button class="btn-clear" onclick="clearAllObjects()">🗑 Xóa tất cả khối</button>
 
         <div class="info-text">
-            • <b>Point Đầu xe / Sau xe:</b> Chọn hướng di chuyển của xe theo từng point.<br>
-            • <b>Đánh dấu Point:</b> Click tự do các điểm (cua gấp đặt sát nhau), bấm "Chạy xe".<br>
-            • <b>Chuột phải lên khối:</b> Menu Xoay 90° / Trục Gizmo 3D / Fix / Xóa
+- <b>Point Đầu xe / Sau xe:</b> Chọn hướng di chuyển của xe theo từng point.<br>
+- <b>Đánh dấu Point:</b> Click tự do các điểm (cua gấp đặt sát nhau), bấm "Chạy xe".<br>
+- <b>Chuột phải lên khối:</b> Tạo điểm kết nối dính xe / Xoay 90° / Gizmo 3D / Fix / Xóa
         </div>
     </div>
 
@@ -563,6 +595,9 @@
     </div>
 
     <div id="context-menu">
+        <div class="menu-item" id="menu-connect-task" onclick="startCreateConnectionPoint()">🔗 <span>Tạo điểm kết nối (Dính xe)</span></div>
+        <div class="menu-item" id="menu-disconnect-task" style="display:none;" onclick="detachSelectedTaskObject()">⛓️‍💥 <span>Hủy điểm kết nối xe</span></div>
+        <div class="menu-divider" id="menu-connect-divider"></div>
         <div class="menu-item" onclick="rotateSelectedY(90)">🔄 <span>Xoay ngang 90° (Mặt bàn)</span></div>
         <div class="menu-item" onclick="rotateSelectedX(90)">⤴️ <span>Lật đứng 90° (Trước/Sau)</span></div>
         <div class="menu-item" id="menu-gizmo" onclick="toggleRotateGizmo()">🎯 <span>Hiện trục xoay 3D (X-Y-Z)</span></div>
@@ -580,6 +615,8 @@
 
         const uiPanel = document.getElementById('ui-panel');
         const btnOpenPanel = document.getElementById('btn-open-panel');
+        const connectBanner = document.getElementById('connect-banner');
+        const connectBannerText = document.getElementById('connect-banner-text');
 
         function toggleUIPanel(isOpen) {
             if (isOpen) {
@@ -631,6 +668,7 @@
         transformControls.addEventListener('objectChange', function () {
             if (transformControls.object) {
                 snapToGround(transformControls.object);
+                syncAttachmentsFor(transformControls.object);
             }
         });
 
@@ -749,10 +787,12 @@
             updateBoardSizePreview();
         }
 
-        // 6. Quản lý tương tác khối & Tính năng Ground Snap
+        // 6. Quản lý tương tác khối & Tính năng Ground Snap + Kết nối dính xe
         const draggableObjects = [];
         const robotVehicles = [];
         const robotLogoDecalMeshes = [];
+        const taskAttachments = []; // { taskObj, robotObj, localRobotAnchor, localTaskAnchor, robotPinMesh, taskPinMesh, linkLine }
+
         const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP_Y);
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
@@ -761,6 +801,14 @@
         let contextTargetObject = null;
         const planeIntersect = new THREE.Vector3();
         const offset = new THREE.Vector3();
+
+        // Trạng thái tạo điểm kết nối 2 bước:
+        // 'none' -> 'pick-robot-point' (chọn điểm trên xe / trước xe) -> 'pick-task-point' (chọn điểm trên khối nhiệm vụ)
+        let linkStep = 'none';
+        let pendingLinkTaskObj = null;
+        let pendingLinkRobotObj = null;
+        let pendingRobotWorldAnchor = null;
+        let tempRobotAnchorMesh = null;
 
         // Trạng thái hướng Point Đầu xe / Point Sau xe & đánh dấu point tự do (bỏ giới hạn sa bàn)
         let robotHeadingMode = 'head'; // 'head' (Point Đầu xe) hoặc 'tail' (Point Sau xe)
@@ -780,6 +828,206 @@
         const gizmoGuide = document.getElementById('gizmo-guide');
 
         function hideContextMenu() { contextMenu.style.display = 'none'; }
+
+        function updateConnectBanner() {
+            if (linkStep === 'pick-robot-point') {
+                connectBanner.style.display = 'block';
+                connectBannerText.textContent = '🔗 Bước 1/2: Click chọn điểm kết nối trên xe (hoặc đầu xe)';
+            } else if (linkStep === 'pick-task-point') {
+                connectBanner.style.display = 'block';
+                connectBannerText.textContent = '🔗 Bước 2/2: Click chọn điểm trên khối nhiệm vụ để dính vào xe';
+            } else {
+                connectBanner.style.display = 'none';
+            }
+        }
+
+        function removeTempRobotAnchor() {
+            if (tempRobotAnchorMesh) {
+                if (tempRobotAnchorMesh.parent) tempRobotAnchorMesh.parent.remove(tempRobotAnchorMesh);
+                tempRobotAnchorMesh.geometry.dispose();
+                tempRobotAnchorMesh.material.dispose();
+                tempRobotAnchorMesh = null;
+            }
+        }
+
+        function cancelLinkMode() {
+            linkStep = 'none';
+            pendingLinkTaskObj = null;
+            pendingLinkRobotObj = null;
+            pendingRobotWorldAnchor = null;
+            removeTempRobotAnchor();
+            updateConnectBanner();
+        }
+
+        function createPinMesh(colorHex) {
+            const geo = new THREE.SphereGeometry(0.0065, 14, 14);
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: colorHex,
+                emissiveIntensity: 0.35,
+                roughness: 0.25
+            });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        function createLinkLineMesh() {
+            const geo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(),
+                new THREE.Vector3(0, 0.01, 0)
+            ]);
+            const mat = new THREE.LineBasicMaterial({ color: 0x34d399 });
+            return new THREE.Line(geo, mat);
+        }
+
+        function removeAttachmentForTask(taskObj) {
+            for (let i = taskAttachments.length - 1; i >= 0; i--) {
+                const att = taskAttachments[i];
+                if (att.taskObj === taskObj) {
+                    if (att.robotPinMesh && att.robotPinMesh.parent) att.robotPinMesh.parent.remove(att.robotPinMesh);
+                    if (att.taskPinMesh && att.taskPinMesh.parent) att.taskPinMesh.parent.remove(att.taskPinMesh);
+                    if (att.linkLine && att.linkLine.parent) att.linkLine.parent.remove(att.linkLine);
+                    if (att.linkLine && att.linkLine.geometry) att.linkLine.geometry.dispose();
+                    taskAttachments.splice(i, 1);
+                }
+            }
+        }
+
+        function removeAttachmentsForRobot(robotObj) {
+            for (let i = taskAttachments.length - 1; i >= 0; i--) {
+                const att = taskAttachments[i];
+                if (att.robotObj === robotObj) {
+                    if (att.robotPinMesh && att.robotPinMesh.parent) att.robotPinMesh.parent.remove(att.robotPinMesh);
+                    if (att.taskPinMesh && att.taskPinMesh.parent) att.taskPinMesh.parent.remove(att.taskPinMesh);
+                    if (att.linkLine && att.linkLine.parent) att.linkLine.parent.remove(att.linkLine);
+                    if (att.linkLine && att.linkLine.geometry) att.linkLine.geometry.dispose();
+                    taskAttachments.splice(i, 1);
+                }
+            }
+        }
+
+        function detachSelectedTaskObject() {
+            if (contextTargetObject) {
+                removeAttachmentForTask(contextTargetObject);
+                hideContextMenu();
+            }
+        }
+
+        function startCreateConnectionPoint() {
+            if (!contextTargetObject || contextTargetObject.userData.isRobot) {
+                hideContextMenu();
+                return;
+            }
+            const targetRobot = activeRobot || robotVehicles[robotVehicles.length - 1];
+            if (!targetRobot) {
+                hideContextMenu();
+                alert('Vui lòng tạo xe trước khi tạo điểm kết nối.');
+                return;
+            }
+
+            cancelLinkMode();
+            pendingLinkTaskObj = contextTargetObject;
+            pendingLinkRobotObj = targetRobot;
+            linkStep = 'pick-robot-point';
+            updateConnectBanner();
+            hideContextMenu();
+        }
+
+        // Đặt khối nhiệm vụ sao cho điểm chọn trên khối khớp với điểm kết nối trên xe
+        function applyAttachmentPose(att) {
+            if (!att || !att.robotObj || !att.taskObj) return;
+            att.robotObj.updateMatrixWorld(true);
+            att.taskObj.updateMatrixWorld(true);
+
+            const targetWorldPt = att.localRobotAnchor.clone().applyMatrix4(att.robotObj.matrixWorld);
+            const currentTaskAnchorWorld = att.localTaskAnchor.clone().applyMatrix4(att.taskObj.matrixWorld);
+
+            const delta = targetWorldPt.sub(currentTaskAnchorWorld);
+            att.taskObj.position.add(delta);
+
+            // Đồng bộ góc xoay quanh trục Y theo xe nếu xe xoay
+            att.taskObj.rotation.y = att.robotObj.rotation.y;
+
+            att.taskObj.updateMatrixWorld(true);
+            const updatedTaskAnchorWorld = att.localTaskAnchor.clone().applyMatrix4(att.taskObj.matrixWorld);
+            const desiredRobotAnchorWorld = att.localRobotAnchor.clone().applyMatrix4(att.robotObj.matrixWorld);
+            att.taskObj.position.add(desiredRobotAnchorWorld.sub(updatedTaskAnchorWorld));
+
+            snapToGround(att.taskObj);
+
+            if (att.linkLine) {
+                const pA = att.localRobotAnchor.clone().applyMatrix4(att.robotObj.matrixWorld);
+                const pB = att.localTaskAnchor.clone().applyMatrix4(att.taskObj.matrixWorld);
+                att.linkLine.geometry.setFromPoints([pA, pB]);
+                att.linkLine.geometry.attributes.position.needsUpdate = true;
+            }
+        }
+
+        function syncAttachmentsFor(moverObj) {
+            if (!moverObj) return;
+            for (let i = 0; i < taskAttachments.length; i++) {
+                const att = taskAttachments[i];
+                if (att.robotObj === moverObj) {
+                    applyAttachmentPose(att);
+                } else if (att.taskObj === moverObj) {
+                    // Cập nhật lại điểm neo trên khối nhiệm vụ khi người dùng tự kéo khối trước khi dính
+                    moverObj.updateMatrixWorld(true);
+                    const hitWorld = att.localTaskAnchor.clone().applyMatrix4(moverObj.matrixWorld);
+                    const robotWorld = att.localRobotAnchor.clone().applyMatrix4(att.robotObj.matrixWorld);
+                    if (att.linkLine) {
+                        att.linkLine.geometry.setFromPoints([robotWorld, hitWorld]);
+                        att.linkLine.geometry.attributes.position.needsUpdate = true;
+                    }
+                }
+            }
+        }
+
+        function completeAttachment(taskHitWorldPt) {
+            if (!pendingLinkTaskObj || !pendingLinkRobotObj || !pendingRobotWorldAnchor) {
+                cancelLinkMode();
+                return;
+            }
+
+            // Gỡ kết nối cũ của khối này nếu đã có
+            removeAttachmentForTask(pendingLinkTaskObj);
+
+            pendingLinkRobotObj.updateMatrixWorld(true);
+            pendingLinkTaskObj.updateMatrixWorld(true);
+
+            const localRobotAnchor = pendingLinkRobotObj.worldToLocal(pendingRobotWorldAnchor.clone());
+            const localTaskAnchor = pendingLinkTaskObj.worldToLocal(taskHitWorldPt.clone());
+
+            removeTempRobotAnchor();
+
+            const robotPinMesh = createPinMesh(0x22c55e);
+            robotPinMesh.position.copy(localRobotAnchor);
+            pendingLinkRobotObj.add(robotPinMesh);
+
+            const taskPinMesh = createPinMesh(0xf59e0b);
+            taskPinMesh.position.copy(localTaskAnchor);
+            pendingLinkTaskObj.add(taskPinMesh);
+
+            const linkLine = createLinkLineMesh();
+            scene.add(linkLine);
+
+            const newAtt = {
+                taskObj: pendingLinkTaskObj,
+                robotObj: pendingLinkRobotObj,
+                localRobotAnchor,
+                localTaskAnchor,
+                robotPinMesh,
+                taskPinMesh,
+                linkLine
+            };
+
+            taskAttachments.push(newAtt);
+            applyAttachmentPose(newAtt);
+
+            linkStep = 'none';
+            pendingLinkTaskObj = null;
+            pendingLinkRobotObj = null;
+            pendingRobotWorldAnchor = null;
+            updateConnectBanner();
+        }
 
         function updatePathStatusText() {
             const dirLabel = robotHeadingMode === 'head' ? 'Point Đầu xe' : 'Point Sau xe';
@@ -2565,6 +2813,16 @@
         }
 
         function clearAllObjects() {
+            cancelLinkMode();
+            for (let i = taskAttachments.length - 1; i >= 0; i--) {
+                const att = taskAttachments[i];
+                if (att.robotPinMesh && att.robotPinMesh.parent) att.robotPinMesh.parent.remove(att.robotPinMesh);
+                if (att.taskPinMesh && att.taskPinMesh.parent) att.taskPinMesh.parent.remove(att.taskPinMesh);
+                if (att.linkLine && att.linkLine.parent) att.linkLine.parent.remove(att.linkLine);
+                if (att.linkLine && att.linkLine.geometry) att.linkLine.geometry.dispose();
+            }
+            taskAttachments.length = 0;
+
             transformControls.detach();
             gizmoGuide.style.display = 'none';
             draggableObjects.forEach(obj => {
@@ -2579,12 +2837,53 @@
             hideContextMenu();
         }
 
-        function rotateSelectedY(angleDeg) { if (contextTargetObject) { contextTargetObject.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), angleDeg * Math.PI / 180); snapToGround(contextTargetObject); hideContextMenu(); } }
-        function rotateSelectedX(angleDeg) { if (contextTargetObject) { contextTargetObject.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), angleDeg * Math.PI / 180); snapToGround(contextTargetObject); hideContextMenu(); } }
-        function toggleRotateGizmo() { if (contextTargetObject) { if (transformControls.object === contextTargetObject) { transformControls.detach(); gizmoGuide.style.display = 'none'; } else { transformControls.attach(contextTargetObject); gizmoGuide.style.display = 'block'; } hideContextMenu(); } }
-        function resetRotationSelected() { if (contextTargetObject) { contextTargetObject.rotation.set(0, 0, 0); snapToGround(contextTargetObject); hideContextMenu(); } }
+        function rotateSelectedY(angleDeg) {
+            if (contextTargetObject) {
+                contextTargetObject.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), angleDeg * Math.PI / 180);
+                snapToGround(contextTargetObject);
+                syncAttachmentsFor(contextTargetObject);
+                hideContextMenu();
+            }
+        }
+        function rotateSelectedX(angleDeg) {
+            if (contextTargetObject) {
+                contextTargetObject.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), angleDeg * Math.PI / 180);
+                snapToGround(contextTargetObject);
+                syncAttachmentsFor(contextTargetObject);
+                hideContextMenu();
+            }
+        }
+        function toggleRotateGizmo() {
+            if (contextTargetObject) {
+                if (transformControls.object === contextTargetObject) {
+                    transformControls.detach();
+                    gizmoGuide.style.display = 'none';
+                } else {
+                    transformControls.attach(contextTargetObject);
+                    gizmoGuide.style.display = 'block';
+                }
+                hideContextMenu();
+            }
+        }
+        function resetRotationSelected() {
+            if (contextTargetObject) {
+                contextTargetObject.rotation.set(0, 0, 0);
+                snapToGround(contextTargetObject);
+                syncAttachmentsFor(contextTargetObject);
+                hideContextMenu();
+            }
+        }
         function deleteSelectedObject() {
             if (contextTargetObject) {
+                if (contextTargetObject === pendingLinkTaskObj || contextTargetObject === pendingLinkRobotObj) {
+                    cancelLinkMode();
+                }
+                if (contextTargetObject.userData.isRobot) {
+                    removeAttachmentsForRobot(contextTargetObject);
+                } else {
+                    removeAttachmentForTask(contextTargetObject);
+                }
+
                 if (transformControls.object === contextTargetObject) { transformControls.detach(); gizmoGuide.style.display = 'none'; }
                 if (contextTargetObject.userData.helper) scene.remove(contextTargetObject.userData.helper);
                 scene.remove(contextTargetObject);
@@ -2600,24 +2899,65 @@
         function toggleFixSelected() { if (contextTargetObject) { contextTargetObject.userData.isFixedBase = !contextTargetObject.userData.isFixedBase; hideContextMenu(); } }
 
         function getPointerPos(e) { return { x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 }; }
-        function getIntersectedObject(e) {
+        function getIntersectedHit(e) {
             const p = getPointerPos(e); mouse.x = p.x; mouse.y = p.y;
             raycaster.setFromCamera(mouse, camera);
             const intersects = raycaster.intersectObjects(draggableObjects, true);
             if (intersects.length > 0) {
                 let topObj = intersects[0].object;
                 while (topObj.parent && !draggableObjects.includes(topObj)) topObj = topObj.parent;
-                return draggableObjects.includes(topObj) ? topObj : null;
+                if (draggableObjects.includes(topObj)) {
+                    return { object: topObj, point: intersects[0].point.clone() };
+                }
             }
             return null;
         }
+        function getIntersectedObject(e) {
+            const hit = getIntersectedHit(e);
+            return hit ? hit.object : null;
+        }
 
         window.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('#ui-panel') || e.target.closest('#context-menu') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel')) return;
+            if (e.target.closest('#ui-panel') || e.target.closest('#context-menu') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel') || e.target.closest('#connect-banner')) return;
             hideContextMenu();
             if (transformControls.dragging) return;
 
             if (e.button === 0) {
+                if (linkStep === 'pick-robot-point') {
+                    const hit = getIntersectedHit(e);
+                    if (hit && hit.object === pendingLinkRobotObj) {
+                        pendingRobotWorldAnchor = hit.point.clone();
+                    } else {
+                        const p = getPointerPos(e); mouse.x = p.x; mouse.y = p.y;
+                        raycaster.setFromCamera(mouse, camera);
+                        if (!raycaster.ray.intersectPlane(dragPlane, planeIntersect)) return;
+                        pendingRobotWorldAnchor = planeIntersect.clone();
+                    }
+
+                    pendingLinkRobotObj.updateMatrixWorld(true);
+                    removeTempRobotAnchor();
+                    tempRobotAnchorMesh = createPinMesh(0x22c55e);
+                    tempRobotAnchorMesh.position.copy(pendingLinkRobotObj.worldToLocal(pendingRobotWorldAnchor.clone()));
+                    pendingLinkRobotObj.add(tempRobotAnchorMesh);
+
+                    linkStep = 'pick-task-point';
+                    updateConnectBanner();
+                    return;
+                }
+
+                if (linkStep === 'pick-task-point') {
+                    const hit = getIntersectedHit(e);
+                    if (hit && hit.object === pendingLinkTaskObj) {
+                        completeAttachment(hit.point.clone());
+                    } else {
+                        const p = getPointerPos(e); mouse.x = p.x; mouse.y = p.y;
+                        raycaster.setFromCamera(mouse, camera);
+                        if (!raycaster.ray.intersectPlane(dragPlane, planeIntersect)) return;
+                        completeAttachment(planeIntersect.clone());
+                    }
+                    return;
+                }
+
                 if (isMarkingPath) {
                     const p = getPointerPos(e); mouse.x = p.x; mouse.y = p.y;
                     raycaster.setFromCamera(mouse, camera);
@@ -2648,18 +2988,26 @@
                 selectedObject.position.x = Math.max(-limitX, Math.min(limitX, targetPos.x));
                 selectedObject.position.z = Math.max(-limitZ, Math.min(limitZ, targetPos.z));
                 snapToGround(selectedObject);
+                syncAttachmentsFor(selectedObject);
             }
         });
 
         window.addEventListener('pointerup', () => { selectedObject = null; if (!transformControls.dragging) controls.enabled = true; });
 
         window.addEventListener('contextmenu', (e) => {
-            if (e.target.closest('#ui-panel') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel')) return;
+            if (e.target.closest('#ui-panel') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel') || e.target.closest('#connect-banner')) return;
             const target = getIntersectedObject(e);
             if (target) {
                 e.preventDefault(); contextTargetObject = target;
-                contextMenu.style.left = `${Math.min(e.clientX + 5, window.innerWidth - 230)}px`;
-                contextMenu.style.top = `${Math.min(e.clientY + 5, window.innerHeight - 270)}px`;
+
+                const isTaskObj = !target.userData.isRobot;
+                const hasLink = taskAttachments.some(a => a.taskObj === target);
+                document.getElementById('menu-connect-task').style.display = isTaskObj ? 'flex' : 'none';
+                document.getElementById('menu-disconnect-task').style.display = (isTaskObj && hasLink) ? 'flex' : 'none';
+                document.getElementById('menu-connect-divider').style.display = isTaskObj ? 'block' : 'none';
+
+                contextMenu.style.left = `${Math.min(e.clientX + 5, window.innerWidth - 245)}px`;
+                contextMenu.style.top = `${Math.min(e.clientY + 5, window.innerHeight - 310)}px`;
                 contextMenu.style.display = 'block';
             } else { hideContextMenu(); }
         });
@@ -2721,6 +3069,7 @@
             }
 
             snapToGround(driveTargetRobot);
+            syncAttachmentsFor(driveTargetRobot);
 
             if (driveSegT >= 1) {
                 driveSegT = 0;

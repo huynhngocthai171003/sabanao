@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Board Viewer</title>
+    <title>3D Board Viewer - Mẫu xe Beta & Mẫu xe Intell</title>
     <style>
         body {
             margin: 0;
@@ -22,7 +22,7 @@
             position: absolute;
             top: 15px;
             left: 15px;
-            width: 344px;
+            width: 348px;
             max-height: 92vh;
             overflow-y: auto;
             background: rgba(25, 26, 30, 0.92);
@@ -119,6 +119,37 @@
             white-space: nowrap;
         }
         .btn-add:hover { background: #059669; }
+        .btn-sub {
+            background: #334155;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            padding: 5px 9px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 11.5px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-sub:hover { background: #475569; }
+        .btn-sub.active {
+            background: #2563eb;
+            border-color: #60a5fa;
+            color: #fff;
+        }
+        .btn-run {
+            background: #f59e0b;
+            color: #111827;
+            border: none;
+            padding: 6px 11px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 12px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-run:hover { background: #d97706; }
         .btn-clear {
             width: 100%;
             background: #ef4444;
@@ -243,16 +274,35 @@
             <button class="btn-add" onclick="applyBoardSize()">Áp dụng</button>
         </div>
 
-        <!-- Robot Nhóm A chuẩn 25x25cm + Logo mặt trên bộ não -->
-        <div class="section-title">0. Robot Nhóm A (Chuẩn 25x25cm)</div>
+        <!-- Mẫu xe Beta & Mẫu xe Intell chuẩn 25x25cm + Logo mặt trên bộ não -->
+        <div class="section-title">0. Mẫu xe Beta & Mẫu xe Intell (25x25cm)</div>
         <div class="control-row">
+            <label>Xe:</label>
+            <select id="robot-type-select">
+                <option value="beta" selected>Mẫu xe Beta</option>
+                <option value="intell">Mẫu xe Intell</option>
+            </select>
             <label>Logo:</label>
             <select id="robot-logo-option" onchange="applyLogoToExistingRobots()">
                 <option value="robocon_bn" selected>Robocon Bắc Ninh</option>
                 <option value="vietrobot">VietRobot</option>
-                <option value="blank">Mặc định (Trống)</option>
+                <option value="blank">Trống</option>
             </select>
-            <button class="btn-add" onclick="spawnDetailedRobotBeta()">Tạo Robot</button>
+            <button class="btn-add" onclick="spawnSelectedRobot()">Tạo Xe</button>
+        </div>
+
+        <!-- Chọn hướng Point Đầu xe / Point Sau xe & đánh dấu Point tự do -->
+        <div class="control-row">
+            <button class="btn-sub active" id="btn-head-point" onclick="setRobotHeadingMode('head')">Point Đầu xe</button>
+            <button class="btn-sub" id="btn-tail-point" onclick="setRobotHeadingMode('tail')">Point Sau xe</button>
+        </div>
+        <div class="control-row">
+            <button class="btn-sub" id="btn-mark-path-mode" onclick="toggleMarkPathMode()">📍 Đánh dấu Point</button>
+            <button class="btn-run" id="btn-run-path" onclick="runRobotAlongPath()">▶ Chạy xe</button>
+            <button class="btn-sub" onclick="clearPathPoints()">✕ Xóa Point</button>
+        </div>
+        <div class="control-row">
+            <span id="path-status-text" style="color:#93c5fd; font-size:11px;">Hướng lái: Point Đầu xe | Số point: 0</span>
         </div>
 
         <!-- 1. Khối lập phương kích thước tùy chỉnh -->
@@ -340,7 +390,7 @@
             <button class="btn-add" onclick="spawnFullBoxes()">Tạo</button>
         </div>
 
-        <!-- 6. Thành cầu (Bảng A) -->
+        <!-- 6. Thành cầu -->
         <div class="section-title">6. Thành cầu (200x20mm, đế 10mm)</div>
         <div class="control-row">
             <span>Thành lan can có khe thoáng</span>
@@ -349,7 +399,7 @@
             <button class="btn-add" onclick="spawnBridgeRail()">Tạo</button>
         </div>
 
-        <!-- 7. Khung thành (Bảng A) -->
+        <!-- 7. Khung thành -->
         <div class="section-title">7. Khung thành (15x10x7 cm)</div>
         <div class="control-row">
             <span>Khung + lưới ô vuông</span>
@@ -395,8 +445,8 @@
             <button class="btn-add" onclick="spawnSquareSign()">Tạo</button>
         </div>
 
-        <!-- 10. Cột biểu tượng thành phố (Đáy Ø40mm, cao 100mm, cờ Bắc Ninh) -->
-        <div class="section-title">10. Cột biểu tượng thành phố</div>
+        <!-- 10. Cột biểu tượng thành phố -->
+        <div class="section-title">10. Cột biểu tượng thành phố (Ø40mm, cao 100mm)</div>
         <div class="control-row">
             <label>Màu:</label>
             <select id="city-flag-color">
@@ -414,7 +464,7 @@
             <button class="btn-add" onclick="spawnCityMonument()">Tạo</button>
         </div>
 
-        <!-- 11. Mã QR Code trụ đứng (Đế 60x60mm, cao 100mm) -->
+        <!-- 11. Mã QR Code trụ đứng -->
         <div class="section-title">11. Mã QR Code trụ đứng (100mm)</div>
         <div class="control-row">
             <label>Mã:</label>
@@ -439,8 +489,8 @@
             <button class="btn-add" onclick="spawnQRStand()">Tạo</button>
         </div>
 
-        <!-- 12. Đài nhạc nước (Bảng B - chữ Bắc Ninh, nhiều màu) -->
-        <div class="section-title">12. Đài nhạc nước</div>
+        <!-- 12. Đài nhạc nước -->
+        <div class="section-title">12. Đài nhạc nước (Ø40/30mm, cao 50mm)</div>
         <div class="control-row">
             <label>Màu:</label>
             <select id="fountain-color">
@@ -457,7 +507,7 @@
             <button class="btn-add" onclick="spawnWaterFountain()">Tạo</button>
         </div>
 
-        <!-- 13. Khối hình ảnh (Kích thước tùy chỉnh, nhiều màu & số lượng) -->
+        <!-- 13. Khối hình ảnh -->
         <div class="section-title">13. Khối hình ảnh (Kích thước tùy chỉnh)</div>
         <div class="control-row">
             <label>D:</label>
@@ -477,6 +527,7 @@
             <select id="img-cube-type">
                 <option value="house">Ngôi nhà</option>
                 <option value="book">Quyển sách</option>
+                <option value="schoolbag">Cặp sách</option>
                 <option value="tree">Cây</option>
                 <option value="gear">Bánh răng</option>
             </select>
@@ -497,8 +548,8 @@
         <button class="btn-clear" onclick="clearAllObjects()">🗑 Xóa tất cả khối</button>
 
         <div class="info-text">
-            • <b>Kích thước chuẩn:</b> Robot Nhóm A chuẩn 25cm x 25cm.<br>
-            • <b>Chuột trái:</b> Xoay 360° (kéo khối để di chuyển)<br>
+            • <b>Point Đầu xe / Sau xe:</b> Chọn hướng di chuyển của xe theo từng point.<br>
+            • <b>Đánh dấu Point:</b> Click tự do các điểm (cua gấp đặt sát nhau), bấm "Chạy xe".<br>
             • <b>Chuột phải lên khối:</b> Menu Xoay 90° / Trục Gizmo 3D / Fix / Xóa
         </div>
     </div>
@@ -700,19 +751,134 @@
 
         // 6. Quản lý tương tác khối & Tính năng Ground Snap
         const draggableObjects = [];
+        const robotVehicles = [];
         const robotLogoDecalMeshes = [];
         const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP_Y);
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
         let selectedObject = null;
+        let activeRobot = null;
         let contextTargetObject = null;
         const planeIntersect = new THREE.Vector3();
         const offset = new THREE.Vector3();
+
+        // Trạng thái hướng Point Đầu xe / Point Sau xe & đánh dấu point tự do (bỏ giới hạn sa bàn)
+        let robotHeadingMode = 'head'; // 'head' (Point Đầu xe) hoặc 'tail' (Point Sau xe)
+        let isMarkingPath = false;
+        const pathPoints = [];
+        const pathPointMeshes = [];
+        let pathLineMesh = null;
+
+        // Trạng thái hoạt họa xe chạy theo các point
+        let isRobotDriving = false;
+        let driveSegments = [];
+        let driveSegIdx = 0;
+        let driveSegT = 0;
+        let driveTargetRobot = null;
 
         const contextMenu = document.getElementById('context-menu');
         const gizmoGuide = document.getElementById('gizmo-guide');
 
         function hideContextMenu() { contextMenu.style.display = 'none'; }
+
+        function updatePathStatusText() {
+            const dirLabel = robotHeadingMode === 'head' ? 'Point Đầu xe' : 'Point Sau xe';
+            const markLabel = isMarkingPath ? ' | Đang đánh dấu point tự do' : '';
+            document.getElementById('path-status-text').textContent =
+                `Hướng lái: ${dirLabel} | Số point: ${pathPoints.length}${markLabel}`;
+        }
+
+        function setRobotHeadingMode(mode) {
+            robotHeadingMode = mode;
+            document.getElementById('btn-head-point').classList.toggle('active', mode === 'head');
+            document.getElementById('btn-tail-point').classList.toggle('active', mode === 'tail');
+            updatePathStatusText();
+        }
+
+        function toggleMarkPathMode() {
+            isMarkingPath = !isMarkingPath;
+            document.getElementById('btn-mark-path-mode').classList.toggle('active', isMarkingPath);
+            updatePathStatusText();
+        }
+
+        function rebuildPathLine() {
+            if (pathLineMesh) {
+                scene.remove(pathLineMesh);
+                pathLineMesh.geometry.dispose();
+                pathLineMesh = null;
+            }
+            if (pathPoints.length < 2) return;
+            const pts3D = pathPoints.map(p => new THREE.Vector3(p.x, TOP_Y + 0.002, p.z));
+            const geo = new THREE.BufferGeometry().setFromPoints(pts3D);
+            const mat = new THREE.LineBasicMaterial({ color: 0xfacc15 });
+            pathLineMesh = new THREE.Line(geo, mat);
+            scene.add(pathLineMesh);
+        }
+
+        function addBoardPathPoint(worldPt) {
+            pathPoints.push({ x: worldPt.x, z: worldPt.z });
+
+            const idx = pathPoints.length;
+            const markerGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.006, 20);
+            const markerMat = new THREE.MeshStandardMaterial({
+                color: idx === 1 ? 0x22c55e : (idx === pathPoints.length ? 0xf97316 : 0x38bdf8),
+                roughness: 0.3
+            });
+            const marker = new THREE.Mesh(markerGeo, markerMat);
+            marker.position.set(worldPt.x, TOP_Y + 0.003, worldPt.z);
+            marker.userData = { isPathMarker: true, pointIndex: idx - 1 };
+            scene.add(marker);
+            pathPointMeshes.push(marker);
+            rebuildPathLine();
+            updatePathStatusText();
+        }
+
+        function clearPathPoints() {
+            isRobotDriving = false;
+            driveSegments = [];
+            pathPoints.length = 0;
+            pathPointMeshes.forEach(m => {
+                scene.remove(m);
+                m.geometry.dispose();
+            });
+            pathPointMeshes.length = 0;
+            rebuildPathLine();
+            updatePathStatusText();
+        }
+
+        function runRobotAlongPath() {
+            const target = activeRobot || robotVehicles[robotVehicles.length - 1];
+            if (!target || pathPoints.length < 2) return;
+
+            driveTargetRobot = target;
+            driveSegments = [];
+            const startPos = new THREE.Vector3(target.position.x, TOP_Y, target.position.z);
+            const firstPt = new THREE.Vector3(pathPoints[0].x, TOP_Y, pathPoints[0].z);
+
+            if (startPos.distanceTo(firstPt) > 0.004) {
+                driveSegments.push({ from: startPos, to: firstPt });
+            }
+            for (let i = 0; i < pathPoints.length - 1; i++) {
+                driveSegments.push({
+                    from: new THREE.Vector3(pathPoints[i].x, TOP_Y, pathPoints[i].z),
+                    to: new THREE.Vector3(pathPoints[i + 1].x, TOP_Y, pathPoints[i + 1].z)
+                });
+            }
+
+            if (driveSegments.length === 0) return;
+            driveSegIdx = 0;
+            driveSegT = 0;
+            isRobotDriving = true;
+            isMarkingPath = false;
+            document.getElementById('btn-mark-path-mode').classList.remove('active');
+            updatePathStatusText();
+        }
+
+        function registerRobotVehicle(robotGroup) {
+            robotGroup.userData.isRobot = true;
+            robotVehicles.push(robotGroup);
+            activeRobot = robotGroup;
+        }
 
         function snapToGround(obj) {
             if (!obj) return;
@@ -846,7 +1012,6 @@
                 ctx.font = 'bold 48px Arial, sans-serif';
                 ctx.fillText('Bắc Ninh', 256, 368);
             } else if (optionKey === 'vietrobot') {
-                // Vòng tròn viền xám bao quanh logo VIET ROBOT education j.s.c
                 ctx.fillStyle = '#ffffff';
                 ctx.beginPath();
                 ctx.arc(256, 256, 238, 0, Math.PI * 2);
@@ -856,7 +1021,6 @@
                 ctx.lineWidth = 14;
                 ctx.stroke();
 
-                // Nhánh trái biểu tượng V (khối đen + mạch xanh ngọc + vòng tròn xanh ở đầu)
                 ctx.fillStyle = '#27272a';
                 ctx.beginPath();
                 ctx.moveTo(106, 86);
@@ -887,7 +1051,6 @@
                 ctx.fill();
                 ctx.stroke();
 
-                // Mảng xanh ngọc giữa hình chữ R/V
                 ctx.fillStyle = '#0ea5e9';
                 ctx.beginPath();
                 ctx.moveTo(206, 98);
@@ -919,7 +1082,6 @@
                 ctx.fill();
                 ctx.stroke();
 
-                // Nhánh phải biểu tượng R (khối đen + mạch xanh ngọc + vòng tròn xanh ở chân)
                 ctx.fillStyle = '#27272a';
                 ctx.beginPath();
                 ctx.moveTo(304, 98);
@@ -957,11 +1119,9 @@
                 ctx.fill();
                 ctx.stroke();
 
-                // Đường kẻ ngang xanh ngọc phía trên chữ VIET ROBOT
                 ctx.fillStyle = '#0ea5e9';
                 ctx.fillRect(102, 304, 308, 6);
 
-                // Hộp chữ VIET trong nền đen + ROBOT chữ đen
                 ctx.fillStyle = '#27272a';
                 ctx.fillRect(102, 318, 118, 56);
 
@@ -975,7 +1135,6 @@
                 ctx.font = '900 46px "Arial Narrow", Arial, sans-serif';
                 ctx.fillText('ROBOT', 318, 347);
 
-                // Dòng chữ education j.s.c bên dưới
                 ctx.fillStyle = '#27272a';
                 ctx.font = '500 32px Arial, sans-serif';
                 ctx.fillText('education j.s.c', 256, 404);
@@ -996,6 +1155,372 @@
                 decal.material.opacity = (optionKey === 'blank') ? 0 : 1;
                 decal.material.needsUpdate = true;
             });
+        }
+
+        function createHubTopTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(0, 0, 512, 512);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(28, 28, 456, 456);
+
+            ctx.fillStyle = '#f1f5f9';
+            const btnW = 92, btnH = 56, btnY = 66;
+            const btnXs = [95, 210, 325];
+            btnXs.forEach((bx, idx) => {
+                ctx.beginPath();
+                ctx.roundRect(bx, btnY, btnW, btnH, 14);
+                ctx.fill();
+
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                const cx = bx + btnW / 2, cy = btnY + btnH / 2;
+                if (idx === 0) {
+                    ctx.moveTo(cx + 10, cy - 12); ctx.lineTo(cx - 10, cy); ctx.lineTo(cx + 10, cy + 12);
+                } else if (idx === 1) {
+                    ctx.moveTo(cx - 14, cy + 8); ctx.lineTo(cx, cy - 10); ctx.lineTo(cx + 14, cy + 8);
+                } else {
+                    ctx.moveTo(cx - 10, cy - 12); ctx.lineTo(cx + 10, cy); ctx.lineTo(cx - 10, cy + 12);
+                }
+                ctx.stroke();
+            });
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(128, 175, 256, 225);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createE6ControllerTopTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(0, 0, 512, 512);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(72, 48, 368, 240, 18);
+            ctx.fill();
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = 'bold 26px Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('E6-RCU', 256, 86);
+
+            ctx.fillStyle = '#cbd5e1';
+            [138, 256, 374].forEach((bx, idx) => {
+                ctx.beginPath();
+                ctx.roundRect(bx - 36, 336, 72, 48, 10);
+                ctx.fill();
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                if (idx === 0) {
+                    ctx.moveTo(bx + 8, 350); ctx.lineTo(bx - 8, 360); ctx.lineTo(bx + 8, 370);
+                } else if (idx === 1) {
+                    ctx.arc(bx, 360, 11, 0, Math.PI * 2);
+                } else {
+                    ctx.moveTo(bx - 8, 350); ctx.lineTo(bx + 8, 360); ctx.lineTo(bx - 8, 370);
+                }
+                ctx.fill();
+                ctx.fillStyle = '#cbd5e1';
+            });
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function spawnSelectedRobot() {
+            const rType = document.getElementById('robot-type-select').value;
+            if (rType === 'intell') {
+                spawnIntellRobot();
+            } else {
+                spawnDetailedRobotBeta();
+            }
+        }
+
+        // Tạo Mẫu xe Intell bám sát từng bước lắp ráp từ Bước 1 đến Bước 23 trong tài liệu PDF Bảng C
+        function spawnIntellRobot() {
+            const group = new THREE.Group();
+
+            const lightGrayMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.38 });
+            const softGrayHoleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 });
+            const whiteTopMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 });
+            const redPartMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
+            const bluePinMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 });
+            const darkCharcoalMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.35 });
+            const lensMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.35, roughness: 0.2 });
+
+            function createTechnicBeam(length, height, thickness, mat, holesCount, holeAxis = 'y') {
+                const beamGroup = new THREE.Group();
+                beamGroup.add(new THREE.Mesh(new THREE.BoxGeometry(length, height, thickness), mat));
+                if (holesCount > 0) {
+                    const holeR = Math.min(height, thickness) * 0.28;
+                    const cylLen = (holeAxis === 'y' ? height : (holeAxis === 'z' ? thickness : length)) + 0.0006;
+                    const holeGeo = new THREE.CylinderGeometry(holeR, holeR, cylLen, 14);
+                    if (holeAxis === 'z') holeGeo.rotateX(Math.PI / 2);
+                    if (holeAxis === 'x') holeGeo.rotateZ(Math.PI / 2);
+                    const span = length - (length / holesCount);
+                    for (let i = 0; i < holesCount; i++) {
+                        const offset = holesCount === 1 ? 0 : (-span / 2 + (i / (holesCount - 1)) * span);
+                        const hole = new THREE.Mesh(holeGeo, softGrayHoleMat);
+                        hole.position.set(offset, 0, 0);
+                        beamGroup.add(hole);
+                    }
+                }
+                return beamGroup;
+            }
+
+            // Bước 1: Khung chữ nhật xám BP-7620 + 2 chốt đen BP-7012
+            const chassisW = 0.096, chassisH = 0.012, chassisD = 0.136;
+            const chassisY = 0.022;
+            const leftRail = createTechnicBeam(chassisD, chassisH, 0.012, lightGrayMat, 11, 'y');
+            leftRail.rotation.y = Math.PI / 2;
+            leftRail.position.set(-chassisW / 2 + 0.006, chassisY, -0.01);
+            group.add(leftRail);
+
+            const rightRail = createTechnicBeam(chassisD, chassisH, 0.012, lightGrayMat, 11, 'y');
+            rightRail.rotation.y = Math.PI / 2;
+            rightRail.position.set(chassisW / 2 - 0.006, chassisY, -0.01);
+            group.add(rightRail);
+
+            [-0.045, 0.035].forEach(cz => {
+                const crossBar = createTechnicBeam(chassisW - 0.024, chassisH, 0.012, lightGrayMat, 7, 'y');
+                crossBar.position.set(0, chassisY, cz);
+                group.add(crossBar);
+            });
+
+            [-0.016, 0.016].forEach(px => {
+                const pin7012 = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, 0.016, 14), darkCharcoalMat);
+                pin7012.position.set(px, chassisY + 0.010, -0.012);
+                group.add(pin7012);
+            });
+
+            // Bước 2–5, 8–12: Hai động cơ BE-3570 hai bên với nắp đỏ, thanh 5 lỗ BP-7524A, chốt đỏ/xanh & chốt T đen BP-7077
+            [-0.026, 0.026].forEach(mx => {
+                const sgn = mx < 0 ? -1 : 1;
+
+                const motorBody = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.042, 0.086), lightGrayMat);
+                motorBody.position.set(mx, 0.048, -0.012);
+                group.add(motorBody);
+
+                const frontMotorFace = new THREE.Mesh(new THREE.BoxGeometry(0.033, 0.034, 0.010), lightGrayMat);
+                frontMotorFace.position.set(mx, 0.046, 0.035);
+                group.add(frontMotorFace);
+
+                const rearVertBeam = createTechnicBeam(0.046, 0.010, 0.010, lightGrayMat, 5, 'x');
+                rearVertBeam.rotation.z = Math.PI / 2;
+                rearVertBeam.position.set(mx + sgn * 0.016, 0.056, -0.056);
+                group.add(rearVertBeam);
+
+                const rearPin = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.014, 14), darkCharcoalMat);
+                rearPin.rotation.z = Math.PI / 2;
+                rearPin.position.set(mx + sgn * 0.022, 0.076, -0.056);
+                group.add(rearPin);
+
+                const topMotorBar = createTechnicBeam(0.046, 0.009, 0.009, lightGrayMat, 5, 'z');
+                topMotorBar.position.set(mx, 0.072, -0.026);
+                group.add(topMotorBar);
+
+                [-0.036, -0.018].forEach((pz, pIdx) => {
+                    const pMat = pIdx === 0 ? bluePinMat : redPartMat;
+                    const pCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, 0.016, 14), pMat);
+                    pCyl.rotation.z = Math.PI / 2;
+                    pCyl.position.set(mx + sgn * 0.021, 0.072, pz);
+                    group.add(pCyl);
+                });
+
+                const sideBeam5 = createTechnicBeam(0.048, 0.009, 0.009, lightGrayMat, 5, 'x');
+                sideBeam5.rotation.y = Math.PI / 2;
+                sideBeam5.position.set(mx + sgn * 0.026, 0.072, -0.024);
+                group.add(sideBeam5);
+
+                const redCap = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.012, 24), redPartMat);
+                redCap.rotation.z = Math.PI / 2;
+                redCap.position.set(mx + sgn * 0.021, 0.046, -0.036);
+                group.add(redCap);
+
+                const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.008, 16), lightGrayMat);
+                sleeve.rotation.z = Math.PI / 2;
+                sleeve.position.set(mx + sgn * 0.029, 0.046, -0.036);
+                group.add(sleeve);
+
+                const axle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.004, 0.004), darkCharcoalMat);
+                axle.position.set(mx + sgn * 0.036, 0.046, -0.036);
+                group.add(axle);
+
+                [-0.022, -0.006].forEach(rz => {
+                    const redPin = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.014, 14), redPartMat);
+                    redPin.rotation.z = Math.PI / 2;
+                    redPin.position.set(mx + sgn * 0.020, 0.028, rz);
+                    group.add(redPin);
+                });
+            });
+
+            const blackT = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.010, 0.018), darkCharcoalMat);
+            blackT.position.set(0, 0.034, 0.056);
+            group.add(blackT);
+
+            // Bước 6: Bánh cầu định hướng phía trước BP-7621 + bóng BM-3045
+            const casterHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.020, 0.022, 24), darkCharcoalMat);
+            casterHousing.position.set(0, 0.018, 0.066);
+            group.add(casterHousing);
+
+            const casterBall = new THREE.Mesh(new THREE.SphereGeometry(0.011, 20, 20), softGrayHoleMat);
+            casterBall.position.set(0, 0.008, 0.066);
+            group.add(casterBall);
+
+            // Bước 15–16: Cặp bánh xe BP-7085 + lốp đen BP-8100 + cánh đỏ BP-7026
+            [-0.062, 0.062].forEach(wx => {
+                const wheelGrp = new THREE.Group();
+                const sgn = wx < 0 ? -1 : 1;
+
+                const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.022, 32), darkCharcoalMat);
+                tire.rotation.z = Math.PI / 2;
+                wheelGrp.add(tire);
+
+                const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.023, 24), softGrayHoleMat);
+                rim.rotation.z = Math.PI / 2;
+                wheelGrp.add(rim);
+
+                for (let n = 0; n < 6; n++) {
+                    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.0235, 0.0035, 0.032), softGrayHoleMat);
+                    spoke.rotation.x = (n / 6) * Math.PI;
+                    wheelGrp.add(spoke);
+                }
+
+                const redBlade = new THREE.Mesh(new THREE.ConeGeometry(0.007, 0.024, 6), redPartMat);
+                redBlade.rotation.z = sgn * Math.PI / 2;
+                redBlade.position.set(sgn * 0.012, 0, -0.008);
+                wheelGrp.add(redBlade);
+
+                wheelGrp.position.set(wx, 0.044, -0.036);
+                group.add(wheelGrp);
+            });
+
+            // Bước 13: Bộ điều khiển E6-RCU BE-5148 trên thân xe
+            const rcuW = 0.092, rcuH = 0.040, rcuD = 0.112;
+            const rcuY = 0.082, rcuZ = -0.015;
+            const rcuMats = [
+                lightGrayMat,
+                lightGrayMat,
+                new THREE.MeshBasicMaterial({ map: createE6ControllerTopTexture() }),
+                lightGrayMat,
+                lightGrayMat,
+                lightGrayMat
+            ];
+            const rcuBody = new THREE.Mesh(new THREE.BoxGeometry(rcuW, rcuH, rcuD), rcuMats);
+            rcuBody.position.set(0, rcuY, rcuZ);
+            group.add(rcuBody);
+
+            const rcuWhiteTop = new THREE.Mesh(new THREE.BoxGeometry(rcuW + 0.001, 0.007, rcuD + 0.001), whiteTopMat);
+            rcuWhiteTop.position.set(0, rcuY + rcuH / 2 - 0.003, rcuZ);
+            group.add(rcuWhiteTop);
+
+            const usbPort = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.002), darkCharcoalMat);
+            usbPort.position.set(0, rcuY + 0.007, rcuZ + rcuD / 2 + 0.0008);
+            group.add(usbPort);
+
+            const selectedLogoKey = document.getElementById('robot-logo-option').value;
+            const initialLogoTex = createRobotLogoTexture(selectedLogoKey);
+            const logoDecalGeo = new THREE.PlaneGeometry(0.046, 0.046);
+            logoDecalGeo.rotateX(-Math.PI / 2);
+            const logoDecalMat = new THREE.MeshBasicMaterial({
+                map: initialLogoTex,
+                transparent: true,
+                opacity: selectedLogoKey === 'blank' ? 0 : 1
+            });
+            const logoDecalMesh = new THREE.Mesh(logoDecalGeo, logoDecalMat);
+            logoDecalMesh.position.set(0, rcuY + rcuH / 2 + 0.0009, rcuZ - 0.022);
+            group.add(logoDecalMesh);
+            robotLogoDecalMeshes.push(logoDecalMesh);
+
+            // Bước 14–23: Thanh góc trắng BP-7078(06), thanh góc đen BP-7075 & cụm camera/mô-đun BE-1743 ngửa lên phía trước
+            [-0.036, 0.036].forEach(gx => {
+                const sgn = gx < 0 ? -1 : 1;
+
+                const vLeg = createTechnicBeam(0.048, 0.010, 0.010, whiteTopMat, 5, 'y');
+                vLeg.rotation.z = Math.PI / 2;
+                vLeg.position.set(gx, 0.062, 0.048);
+                group.add(vLeg);
+
+                const hLeg = createTechnicBeam(0.038, 0.010, 0.010, darkCharcoalMat, 4, 'y');
+                hLeg.rotation.y = Math.PI / 2;
+                hLeg.position.set(gx, 0.086, 0.064);
+                group.add(hLeg);
+
+                const angledFrontArm = createTechnicBeam(0.056, 0.009, 0.009, darkCharcoalMat, 6, 'x');
+                angledFrontArm.rotation.x = -0.35;
+                angledFrontArm.position.set(gx + sgn * 0.006, 0.104, 0.076);
+                group.add(angledFrontArm);
+            });
+
+            // Cụm BE-1743 đặt cao trên đầu giá đỡ phía trước và ngửa lên đúng hướng bản vẽ
+            const camGrp = new THREE.Group();
+            const camBox = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.044, 0.034), darkCharcoalMat);
+            camGrp.add(camBox);
+
+            const camSideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.010, 0.010), softGrayHoleMat);
+            camSideTrim.position.set(0, 0.006, 0.016);
+            camGrp.add(camSideTrim);
+
+            const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.006, 24), lensMat);
+            camLens.rotation.x = Math.PI / 2;
+            camLens.position.set(0, 0.006, 0.019);
+            camGrp.add(camLens);
+
+            camGrp.position.set(0, 0.116, 0.068);
+            camGrp.rotation.x = 0.52;
+            group.add(camGrp);
+
+            group.traverse(c => {
+                if (c.isMesh) {
+                    c.castShadow = true;
+                    c.receiveShadow = true;
+                }
+            });
+
+            const rawBox = new THREE.Box3().setFromObject(group);
+            const rawSize = new THREE.Vector3();
+            rawBox.getSize(rawSize);
+            const targetFootprint = 0.25;
+            const scaleFactor = targetFootprint / Math.max(rawSize.x, rawSize.z);
+            group.scale.setScalar(scaleFactor);
+
+            group.updateMatrixWorld(true);
+            const scaledBox = new THREE.Box3().setFromObject(group);
+            const scaledSize = new THREE.Vector3();
+            scaledBox.getSize(scaledSize);
+
+            const pos = { x: 0, z: -0.25 };
+            group.position.set(pos.x, TOP_Y, pos.z);
+            group.userData = {
+                sizeX: scaledSize.x,
+                sizeY: scaledSize.y,
+                sizeZ: scaledSize.z,
+                isFixedBase: false,
+                helper: null
+            };
+
+            registerRobotVehicle(group);
+            scene.add(group);
+            draggableObjects.push(group);
+            snapToGround(group);
         }
 
         function createHubTopTexture() {
@@ -1396,6 +1921,7 @@
                 helper: null
             };
 
+            registerRobotVehicle(group);
             scene.add(group);
             draggableObjects.push(group);
             snapToGround(group);
@@ -1514,7 +2040,7 @@
             }
         }
 
-        // 6. Thành cầu (Bảng A): dài 200mm (0.20m), cao 20mm (0.02m), chân đế 10mm (0.01m)
+        // 6. Thành cầu: dài 200mm (0.20m), cao 20mm (0.02m), chân đế 10mm (0.01m)
         function spawnBridgeRail() {
             const qty = Math.max(1, parseInt(document.getElementById('bridge-rail-qty').value) || 1);
             const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.05 });
@@ -1553,7 +2079,7 @@
             }
         }
 
-        // 7. Khung thành (Bảng A): rộng 15cm (0.15m), cao 10cm (0.10m), sâu 7cm (0.07m)
+        // 7. Khung thành: rộng 15cm (0.15m), cao 10cm (0.10m), sâu 7cm (0.07m)
         function spawnGoalFrame() {
             const qty = Math.max(1, parseInt(document.getElementById('goal-frame-qty').value) || 1);
             const frameMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 });
@@ -1695,7 +2221,7 @@
             }
         }
 
-        // 10. Cột biểu tượng thành phố (Đáy Ø40mm, cao 100mm, cờ 30x25mm chữ Bắc Ninh, nhiều màu)
+        // 10. Cột biểu tượng thành phố (Đáy Ø40mm, cao 100mm, cờ 30x25mm, nhiều màu)
         function createCityFlagTexture(colorHex) {
             const canvas = document.createElement('canvas');
             canvas.width = 512;
@@ -1727,10 +2253,10 @@
             });
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 42px Arial, sans-serif';
+            ctx.font = 'bold 40px Arial, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('BẮC NINH', 256, 62);
+            ctx.fillText('BIỂU TƯỢNG', 256, 62);
 
             const tex = new THREE.CanvasTexture(canvas);
             tex.colorSpace = THREE.SRGBColorSpace;
@@ -1833,7 +2359,7 @@
             }
         }
 
-        // 12. Đài nhạc nước (Bảng B - chữ Bắc Ninh, nhiều màu)
+        // 12. Đài nhạc nước (Đế & mặt trên Ø40mm, thân giữa Ø30mm, cao 50mm, nhiều màu)
         function createFountainBandTexture(colorHex) {
             const canvas = document.createElement('canvas');
             canvas.width = 512;
@@ -1848,15 +2374,15 @@
             for (let i = 0; i < 6; i++) {
                 const x = 22 + i * 80;
                 ctx.beginPath();
-                ctx.roundRect(x, 20, 52, 155, [26, 26, 6, 6]);
+                ctx.roundRect(x, 20, 52, 165, [26, 26, 6, 6]);
                 ctx.fill();
             }
 
             ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 34px Arial, sans-serif';
+            ctx.font = 'bold 30px Arial, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('BẮC NINH', 256, 214);
+            ctx.fillText('NHẠC NƯỚC', 256, 218);
 
             const tex = new THREE.CanvasTexture(canvas);
             tex.colorSpace = THREE.SRGBColorSpace;
@@ -1881,10 +2407,10 @@
             ctx.fill();
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 26px Arial, sans-serif';
+            ctx.font = 'bold 24px Arial, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('BẮC NINH', 128, 128);
+            ctx.fillText('NHẠC NƯỚC', 128, 128);
 
             const tex = new THREE.CanvasTexture(canvas);
             tex.colorSpace = THREE.SRGBColorSpace;
@@ -1932,7 +2458,7 @@
             }
         }
 
-        // 13. Khối hình ảnh (Kích thước tùy chỉnh, nhiều màu & số lượng)
+        // 13. Khối hình ảnh (Kích thước tùy chỉnh, nhiều màu & số lượng, có cặp sách)
         function createIconCubeTexture(iconType, colorHex) {
             const canvas = document.createElement('canvas');
             canvas.width = 256;
@@ -1968,6 +2494,24 @@
                 ctx.roundRect(134, 62, 78, 132, 8);
                 ctx.stroke();
                 ctx.fillRect(122, 68, 12, 120);
+            } else if (iconType === 'schoolbag') {
+                ctx.lineWidth = 10;
+                ctx.beginPath();
+                ctx.arc(128, 66, 26, Math.PI, 0);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.roundRect(66, 84, 124, 124, 18);
+                ctx.fill();
+
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(74, 124, 108, 10);
+                ctx.beginPath();
+                ctx.roundRect(92, 144, 72, 46, 8);
+                ctx.fill();
+
+                ctx.fillStyle = hexStr;
+                ctx.fillRect(118, 120, 20, 18);
             } else if (iconType === 'tree') {
                 ctx.fillRect(114, 152, 28, 56);
                 ctx.beginPath();
@@ -2028,15 +2572,31 @@
                 scene.remove(obj);
             });
             draggableObjects.length = 0;
+            robotVehicles.length = 0;
             robotLogoDecalMeshes.length = 0;
+            activeRobot = null;
+            clearPathPoints();
             hideContextMenu();
         }
 
         function rotateSelectedY(angleDeg) { if (contextTargetObject) { contextTargetObject.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), angleDeg * Math.PI / 180); snapToGround(contextTargetObject); hideContextMenu(); } }
-        function rotateSelectedX(angleDeg) { if (contextTargetObject) { contextTargetObject.rotateOnAxis(new THREE.Vector3(1, 0, 0), angleDeg * Math.PI / 180); snapToGround(contextTargetObject); hideContextMenu(); } }
+        function rotateSelectedX(angleDeg) { if (contextTargetObject) { contextTargetObject.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), angleDeg * Math.PI / 180); snapToGround(contextTargetObject); hideContextMenu(); } }
         function toggleRotateGizmo() { if (contextTargetObject) { if (transformControls.object === contextTargetObject) { transformControls.detach(); gizmoGuide.style.display = 'none'; } else { transformControls.attach(contextTargetObject); gizmoGuide.style.display = 'block'; } hideContextMenu(); } }
         function resetRotationSelected() { if (contextTargetObject) { contextTargetObject.rotation.set(0, 0, 0); snapToGround(contextTargetObject); hideContextMenu(); } }
-        function deleteSelectedObject() { if (contextTargetObject) { if (transformControls.object === contextTargetObject) { transformControls.detach(); gizmoGuide.style.display = 'none'; } if (contextTargetObject.userData.helper) scene.remove(contextTargetObject.userData.helper); scene.remove(contextTargetObject); const i = draggableObjects.indexOf(contextTargetObject); if (i > -1) draggableObjects.splice(i, 1); contextTargetObject = null; hideContextMenu(); } }
+        function deleteSelectedObject() {
+            if (contextTargetObject) {
+                if (transformControls.object === contextTargetObject) { transformControls.detach(); gizmoGuide.style.display = 'none'; }
+                if (contextTargetObject.userData.helper) scene.remove(contextTargetObject.userData.helper);
+                scene.remove(contextTargetObject);
+                const i = draggableObjects.indexOf(contextTargetObject);
+                if (i > -1) draggableObjects.splice(i, 1);
+                const rIdx = robotVehicles.indexOf(contextTargetObject);
+                if (rIdx > -1) robotVehicles.splice(rIdx, 1);
+                if (activeRobot === contextTargetObject) activeRobot = robotVehicles[robotVehicles.length - 1] || null;
+                contextTargetObject = null;
+                hideContextMenu();
+            }
+        }
         function toggleFixSelected() { if (contextTargetObject) { contextTargetObject.userData.isFixedBase = !contextTargetObject.userData.isFixedBase; hideContextMenu(); } }
 
         function getPointerPos(e) { return { x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 }; }
@@ -2056,9 +2616,21 @@
             if (e.target.closest('#ui-panel') || e.target.closest('#context-menu') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel')) return;
             hideContextMenu();
             if (transformControls.dragging) return;
+
             if (e.button === 0) {
+                if (isMarkingPath) {
+                    const p = getPointerPos(e); mouse.x = p.x; mouse.y = p.y;
+                    raycaster.setFromCamera(mouse, camera);
+                    if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) {
+                        addBoardPathPoint(planeIntersect);
+                    }
+                    return;
+                }
+
                 const target = getIntersectedObject(e);
                 if (target) {
+                    isRobotDriving = false;
+                    if (target.userData.isRobot) activeRobot = target;
                     controls.enabled = false; selectedObject = target;
                     if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) offset.copy(selectedObject.position).sub(planeIntersect);
                 } else if (transformControls.object) { transformControls.detach(); gizmoGuide.style.display = 'none'; }
@@ -2129,8 +2701,39 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
+        function updateDrivingAnimation() {
+            if (!isRobotDriving || !driveTargetRobot || driveSegments.length === 0) return;
+            const seg = driveSegments[driveSegIdx];
+            const segLen = Math.max(0.001, seg.from.distanceTo(seg.to));
+            const step = 0.0045 / segLen;
+            driveSegT += step;
+
+            const curPos = new THREE.Vector3().lerpVectors(seg.from, seg.to, Math.min(driveSegT, 1));
+            driveTargetRobot.position.x = curPos.x;
+            driveTargetRobot.position.z = curPos.z;
+
+            // Hướng di chuyển theo Point Đầu xe (+Z) hoặc Point Sau xe (-Z)
+            const dx = seg.to.x - seg.from.x;
+            const dz = seg.to.z - seg.from.z;
+            if (Math.hypot(dx, dz) > 1e-5) {
+                const moveAngle = Math.atan2(dx, dz);
+                driveTargetRobot.rotation.y = (robotHeadingMode === 'head') ? moveAngle : (moveAngle + Math.PI);
+            }
+
+            snapToGround(driveTargetRobot);
+
+            if (driveSegT >= 1) {
+                driveSegT = 0;
+                driveSegIdx++;
+                if (driveSegIdx >= driveSegments.length) {
+                    isRobotDriving = false;
+                }
+            }
+        }
+
         function animate() {
             requestAnimationFrame(animate);
+            updateDrivingAnimation();
             controls.update();
             renderer.render(scene, camera);
         }

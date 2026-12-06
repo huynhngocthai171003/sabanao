@@ -18,6 +18,49 @@
             height: 100vh;
         }
 
+        #floating-drive-bar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(20, 22, 28, 0.92);
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(8px);
+            z-index: 12;
+        }
+        .btn-float-run {
+            background: #f59e0b;
+            color: #111827;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-float-run:hover { background: #d97706; }
+        .btn-float-stop {
+            background: #ef4444;
+            color: #fff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-float-stop:hover { background: #dc2626; }
+
         #ui-panel {
             position: absolute;
             top: 15px;
@@ -119,6 +162,19 @@
             white-space: nowrap;
         }
         .btn-add:hover { background: #059669; }
+        .btn-save {
+            background: #0ea5e9;
+            color: #fff;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 11.5px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-save:hover { background: #0284c7; }
         .btn-sub {
             background: #334155;
             color: #f8fafc;
@@ -222,7 +278,7 @@
         #gizmo-guide {
             display: none;
             position: absolute;
-            bottom: 20px;
+            bottom: 75px;
             right: 20px;
             background: rgba(20, 20, 24, 0.9);
             padding: 10px 14px;
@@ -272,6 +328,12 @@
 
     <button id="btn-open-panel" onclick="toggleUIPanel(true)">☰ Mở bảng khối</button>
 
+    <!-- Cụm nút chạy xe / dừng xe nổi ở màn hình ngoài -->
+    <div id="floating-drive-bar">
+        <button class="btn-float-run" id="btn-float-run" onclick="runRobotAlongPath()">▶ Chạy xe</button>
+        <button class="btn-float-stop" id="btn-float-stop" onclick="stopRobotDriving()">⏸ Dừng xe</button>
+    </div>
+
     <div id="connect-banner">
         <span id="connect-banner-text">🔗 Bước 1/2: Click chọn điểm trên xe để gắn khối</span>
         <button onclick="cancelLinkMode()">Hủy</button>
@@ -306,35 +368,39 @@
             <button class="btn-add" onclick="applyBoardSize()">Áp dụng</button>
         </div>
 
-        <!-- Mẫu xe Beta & Mẫu xe Intell chuẩn 25x25cm + Logo mặt trên bộ não -->
-        <div class="section-title">0. Mẫu xe Beta & Mẫu xe Intell (25x25cm)</div>
+        <!-- Mẫu xe Nhóm A & Nhóm C Bắc Ninh 2026 (25x25cm) + Logo mặt trên bộ não -->
+        <div class="section-title">0. Mẫu xe Nhóm A & Nhóm C Bắc Ninh 2026 (25x25cm)</div>
         <div class="control-row">
             <label>Xe:</label>
             <select id="robot-type-select">
-                <option value="beta" selected>Mẫu xe Beta</option>
-                <option value="intell">Mẫu xe Intell</option>
+                <option value="beta" selected>Mẫu xe Nhóm A</option>
+                <option value="intell">Mẫu xe Nhóm C</option>
             </select>
+        </div>
+        <div class="control-row">
             <label>Logo:</label>
             <select id="robot-logo-option" onchange="applyLogoToExistingRobots()">
-                <option value="robocon_bn" selected>Robocon Bắc Ninh</option>
-                <option value="vietrobot">VietRobot</option>
+                <!-- <option value="robocon_bn" selected>Robocon Bắc Ninh</option>
+                <option value="vietrobot">VietRobot</option> -->
                 <option value="blank">Trống</option>
             </select>
             <button class="btn-add" onclick="spawnSelectedRobot()">Tạo Xe</button>
         </div>
-
-        <!-- Chọn hướng Point Đầu xe / Point Sau xe & đánh dấu Point tự do -->
         <div class="control-row">
-            <button class="btn-sub active" id="btn-head-point" onclick="setRobotHeadingMode('head')">Point Đầu xe</button>
-            <button class="btn-sub" id="btn-tail-point" onclick="setRobotHeadingMode('tail')">Point Sau xe</button>
+            <span id="intell-load-status" style="color:#9ca3af; font-size:11px;">Chưa nạp model</span>
+        </div>
+
+        <!-- Tạo hướng xe bằng mũi tên trên đầu xe + Lưu hướng -->
+        <div class="control-row">
+            <button class="btn-sub" id="btn-pick-heading" onclick="toggleHeadingArrow()">🧭 Tạo hướng xe</button>
+            <button class="btn-save" id="btn-save-heading" onclick="saveCurrentHeading()">💾 Lưu hướng</button>
         </div>
         <div class="control-row">
             <button class="btn-sub" id="btn-mark-path-mode" onclick="toggleMarkPathMode()">📍 Đánh dấu Point</button>
-            <button class="btn-run" id="btn-run-path" onclick="runRobotAlongPath()">▶ Chạy xe</button>
             <button class="btn-sub" onclick="clearPathPoints()">✕ Xóa Point</button>
         </div>
         <div class="control-row">
-            <span id="path-status-text" style="color:#93c5fd; font-size:11px;">Hướng lái: Point Đầu xe | Số point: 0</span>
+            <span id="path-status-text" style="color:#93c5fd; font-size:11px;">Hướng xe: 0° | Số point: 0</span>
         </div>
 
         <!-- 1. Khối lập phương kích thước tùy chỉnh -->
@@ -580,8 +646,8 @@
         <button class="btn-clear" onclick="clearAllObjects()">🗑 Xóa tất cả khối</button>
 
         <div class="info-text">
-- <b>Point Đầu xe / Sau xe:</b> Chọn hướng di chuyển của xe theo từng point.<br>
-- <b>Đánh dấu Point:</b> Click tự do các điểm (cua gấp đặt sát nhau), bấm "Chạy xe".<br>
+- <b>Tạo hướng xe & Lưu hướng:</b> Chỉnh vòng/mũi tên trên đầu xe rồi bấm "Lưu hướng" để giữ cố định hướng.<br>
+- <b>Đánh dấu Point:</b> Click tự do các điểm (cua gấp đặt sát nhau), dùng nút "Chạy xe / Dừng xe" ở màn hình ngoài.<br>
 - <b>Chuột phải lên khối:</b> Tạo điểm kết nối dính xe / Xoay 90° / Gizmo 3D / Fix / Xóa
         </div>
     </div>
@@ -617,6 +683,392 @@
         const btnOpenPanel = document.getElementById('btn-open-panel');
         const connectBanner = document.getElementById('connect-banner');
         const connectBannerText = document.getElementById('connect-banner-text');
+
+        // Lưu hướng đã chốt để không bị quay về trạng thái ban đầu
+        let savedHeadingAngle = 0;
+        let savedHeadingCenterLocal = null;
+        let hasSavedHeading = false;
+
+        function setIntellStatus(msg) {
+            const el = document.getElementById('intell-load-status');
+            if (el) el.textContent = msg;
+        }
+
+        function parseMTL(text) {
+            const mats = {};
+            let cur = null;
+            for (const line of text.split(/\r?\n/)) {
+                const p = line.trim().split(/\s+/);
+                if (p[0] === 'newmtl') { cur = p[1]; mats[cur] = { r: 0.6, g: 0.6, b: 0.6 }; }
+                else if (p[0] === 'Kd' && cur) mats[cur] = { r: +p[1], g: +p[2], b: +p[3] };
+            }
+            return mats;
+        }
+
+        function parseOBJBuffer(buf) {
+            const u8 = new Uint8Array(buf), n = u8.length;
+            const verts = [];
+            const groups = new Map();
+            let curIdx = null, i = 0;
+
+            const isDigit = c => c >= 48 && c <= 57;
+            const skipSp = () => { while (i < n && (u8[i] === 32 || u8[i] === 9)) i++; };
+            const skipTok = () => { while (i < n && u8[i] > 32) i++; };
+            const skipLine = () => { while (i < n && u8[i] !== 10) i++; i++; };
+
+            function readFloat() {
+                skipSp();
+                let sign = 1;
+                if (u8[i] === 45) { sign = -1; i++; } else if (u8[i] === 43) i++;
+                let v = 0;
+                while (i < n && isDigit(u8[i])) { v = v * 10 + (u8[i] - 48); i++; }
+                if (u8[i] === 46) {
+                    i++;
+                    let f = 0.1;
+                    while (i < n && isDigit(u8[i])) { v += (u8[i] - 48) * f; f *= 0.1; i++; }
+                }
+                if (u8[i] === 101 || u8[i] === 69) {
+                    i++;
+                    let es = 1;
+                    if (u8[i] === 45) { es = -1; i++; } else if (u8[i] === 43) i++;
+                    let e = 0;
+                    while (i < n && isDigit(u8[i])) { e = e * 10 + (u8[i] - 48); i++; }
+                    v *= Math.pow(10, es * e);
+                }
+                return sign * v;
+            }
+            function readInt() {
+                skipSp();
+                let v = 0;
+                while (i < n && isDigit(u8[i])) { v = v * 10 + (u8[i] - 48); i++; }
+                skipTok();
+                return v;
+            }
+            function getGroup(name) {
+                if (!groups.has(name)) groups.set(name, []);
+                return groups.get(name);
+            }
+            curIdx = getGroup('default');
+
+            while (i < n) {
+                const c = u8[i], c2 = u8[i + 1];
+                if (c === 118 && c2 === 32) {
+                    i += 2;
+                    verts.push(readFloat(), readFloat(), readFloat());
+                    skipLine();
+                } else if (c === 102 && c2 === 32) {
+                    i += 2;
+                    const f = [];
+                    for (;;) {
+                        skipSp();
+                        if (i >= n || u8[i] === 10 || u8[i] === 13) break;
+                        f.push(readInt() - 1);
+                    }
+                    for (let k = 1; k < f.length - 1; k++) curIdx.push(f[0], f[k], f[k + 1]);
+                    skipLine();
+                } else if (c === 117 && u8[i + 1] === 115) {
+                    i += 6; skipSp();
+                    let s = '';
+                    while (i < n && u8[i] > 32) s += String.fromCharCode(u8[i++]);
+                    curIdx = getGroup(s);
+                    skipLine();
+                } else {
+                    skipLine();
+                }
+            }
+            return { verts: new Float32Array(verts), groups };
+        }
+
+        const INTELL_OBJ_URL = 'C_BN_2026.obj';
+        const INTELL_MTL_URL = 'C_BN_2026.mtl';
+        const INTELL_FOOTPRINT = 0.25;
+        const INTELL_FORWARD_YAW = -Math.PI / 2;
+        const INTELL_LOGO = { x: 24, y: 150.4, z: 10, size: 70 };
+
+        let intellTemplate = null;
+        let intellPendingSpawn = 0;
+
+        function buildIntellTemplate(parsed, mtlMap) {
+            const { verts, groups } = parsed;
+
+            let minX = Infinity, minY = Infinity, minZ = Infinity;
+            let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+            for (let k = 0; k < verts.length; k += 3) {
+                const x = verts[k], y = verts[k + 1], z = verts[k + 2];
+                if (x < minX) minX = x; if (x > maxX) maxX = x;
+                if (y < minY) minY = y; if (y > maxY) maxY = y;
+                if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+            }
+            const sizeX = maxX - minX, sizeY = maxY - minY, sizeZ = maxZ - minZ;
+            const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+
+            const posAttr = new THREE.BufferAttribute(verts, 3);
+
+            const modelGroup = new THREE.Group();
+            modelGroup.position.set(-cx, -minY, -cz);
+
+            groups.forEach((indices, name) => {
+                if (!indices.length) return;
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', posAttr);
+                geo.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
+                geo.computeBoundingBox();
+                geo.computeBoundingSphere();
+
+                const col = mtlMap[name] || { r: 0.6, g: 0.6, b: 0.6 };
+                const mat = new THREE.MeshStandardMaterial({
+                    color: new THREE.Color(col.r, col.g, col.b),
+                    roughness: 0.45,
+                    metalness: 0.05,
+                    flatShading: true
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                modelGroup.add(mesh);
+            });
+
+            const proxy = new THREE.Mesh(
+                new THREE.BoxGeometry(sizeX, sizeY, sizeZ),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            proxy.position.set(cx, (minY + maxY) / 2, cz);
+            proxy.userData.isProxy = true;
+            modelGroup.add(proxy);
+
+            const rotGroup = new THREE.Group();
+            rotGroup.rotation.y = INTELL_FORWARD_YAW;
+            rotGroup.scale.setScalar(INTELL_FOOTPRINT / Math.max(sizeX, sizeZ));
+            rotGroup.add(modelGroup);
+
+            return rotGroup;
+        }
+
+        async function loadIntellFromBuffers(objBuf, mtlText) {
+            setIntellStatus('Đang xử lý mô hình Nhóm C...');
+            await new Promise(r => setTimeout(r, 30));
+            const parsed = parseOBJBuffer(objBuf);
+            const mtlMap = mtlText ? parseMTL(mtlText) : {};
+            intellTemplate = buildIntellTemplate(parsed, mtlMap);
+            setIntellStatus(`✔ Đã nạp xe Nhóm C (${(parsed.verts.length / 3).toLocaleString()} đỉnh)`);
+        }
+
+        async function tryAutoLoadIntell() {
+            try {
+                setIntellStatus(`Đang tải ${INTELL_OBJ_URL} ...`);
+                const [o, m] = await Promise.all([fetch(INTELL_OBJ_URL), fetch(INTELL_MTL_URL).catch(() => null)]);
+                if (!o.ok) throw new Error('no obj');
+                const objBuf = await o.arrayBuffer();
+                const mtlText = (m && m.ok) ? await m.text() : '';
+                await loadIntellFromBuffers(objBuf, mtlText);
+                return true;
+            } catch (e) {
+                setIntellStatus(`⚠ Không tải được ${INTELL_OBJ_URL}. Hãy chạy qua web server và đặt file cạnh file HTML.`);
+                return false;
+            }
+        }
+
+        function createIntellRobotInstance() {
+            const group = new THREE.Group();
+            const body = intellTemplate.clone(true);
+            group.add(body);
+
+            body.traverse(o => {
+                if (o.isMesh && !o.userData.isProxy) o.raycast = function () {};
+            });
+
+            const modelGroup = body.children[0];
+            const selectedLogoKey = document.getElementById('robot-logo-option').value;
+            const logoGeo = new THREE.PlaneGeometry(INTELL_LOGO.size, INTELL_LOGO.size);
+            logoGeo.rotateX(-Math.PI / 2);
+            const logoMat = new THREE.MeshBasicMaterial({
+                map: createRobotLogoTexture(selectedLogoKey),
+                transparent: true,
+                opacity: selectedLogoKey === 'blank' ? 0 : 1,
+                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+            });
+            const logo = new THREE.Mesh(logoGeo, logoMat);
+            logo.position.set(INTELL_LOGO.x, INTELL_LOGO.y, INTELL_LOGO.z);
+            logo.raycast = function () {};
+            modelGroup.add(logo);
+            robotLogoDecalMeshes.push(logo);
+
+            group.updateMatrixWorld(true);
+            const size = new THREE.Vector3();
+            new THREE.Box3().setFromObject(group).getSize(size);
+
+            group.position.set((Math.random() - 0.5) * 0.3, TOP_Y, -0.25);
+            group.userData = {
+                sizeX: size.x, sizeY: size.y, sizeZ: size.z,
+                isFixedBase: false, helper: null
+            };
+
+            registerRobotVehicle(group);
+            scene.add(group);
+            draggableObjects.push(group);
+            snapToGround(group);
+            return group;
+        }
+
+        async function spawnIntellRobot() {
+            if (!intellTemplate) {
+                const ok = await tryAutoLoadIntell();
+                if (!ok) { intellPendingSpawn++; return; }
+            }
+            createIntellRobotInstance();
+        }
+
+        const BETA_OBJ_URL = 'A_BN_2026.obj';
+        const BETA_MTL_URL = 'A_BN_2026.mtl';
+        const BETA_FOOTPRINT = 0.25;
+        const BETA_FORWARD_YAW = -Math.PI / 2;
+        const BETA_LOGO = { x: null, y: null, z: null, size: null };
+
+        let betaTemplate = null;
+        let betaLogoLocal = null;
+        let betaPendingSpawn = 0;
+
+        function buildBetaTemplate(parsed, mtlMap) {
+            const { verts, groups } = parsed;
+
+            let minX = Infinity, minY = Infinity, minZ = Infinity;
+            let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+            for (let k = 0; k < verts.length; k += 3) {
+                const x = verts[k], y = verts[k + 1], z = verts[k + 2];
+                if (x < minX) minX = x; if (x > maxX) maxX = x;
+                if (y < minY) minY = y; if (y > maxY) maxY = y;
+                if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+            }
+            const sizeX = maxX - minX, sizeY = maxY - minY, sizeZ = maxZ - minZ;
+            const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+
+            const posAttr = new THREE.BufferAttribute(verts, 3);
+            const modelGroup = new THREE.Group();
+            modelGroup.position.set(-cx, -minY, -cz);
+
+            const detailMeshes = [];
+            groups.forEach((indices, name) => {
+                if (!indices.length) return;
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', posAttr);
+                geo.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
+                geo.computeBoundingBox();
+                geo.computeBoundingSphere();
+
+                const col = mtlMap[name] || { r: 0.6, g: 0.6, b: 0.6 };
+                const mat = new THREE.MeshStandardMaterial({
+                    color: new THREE.Color(col.r, col.g, col.b),
+                    roughness: 0.45, metalness: 0.05, flatShading: true
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                modelGroup.add(mesh);
+                detailMeshes.push(mesh);
+            });
+
+            const logoX = BETA_LOGO.x !== null ? BETA_LOGO.x : cx;
+            const logoZ = BETA_LOGO.z !== null ? BETA_LOGO.z : cz;
+            let logoY = BETA_LOGO.y;
+            if (logoY === null) {
+                const rc = new THREE.Raycaster(
+                    new THREE.Vector3(logoX, maxY + 10, logoZ),
+                    new THREE.Vector3(0, -1, 0)
+                );
+                const hits = rc.intersectObjects(detailMeshes, false);
+                logoY = hits.length ? hits[0].point.y + 0.4 : maxY + 0.4;
+            }
+            const logoSize = BETA_LOGO.size !== null ? BETA_LOGO.size : Math.min(sizeX, sizeZ) * 0.25;
+            betaLogoLocal = { x: logoX, y: logoY, z: logoZ, size: logoSize };
+
+            const proxy = new THREE.Mesh(
+                new THREE.BoxGeometry(sizeX, sizeY, sizeZ),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            proxy.position.set(cx, (minY + maxY) / 2, cz);
+            proxy.userData.isProxy = true;
+            modelGroup.add(proxy);
+
+            const rotGroup = new THREE.Group();
+            rotGroup.rotation.y = BETA_FORWARD_YAW;
+            rotGroup.scale.setScalar(BETA_FOOTPRINT / Math.max(sizeX, sizeZ));
+            rotGroup.add(modelGroup);
+            return rotGroup;
+        }
+
+        async function loadBetaFromBuffers(objBuf, mtlText) {
+            setIntellStatus('Đang xử lý mô hình Nhóm A...');
+            await new Promise(r => setTimeout(r, 30));
+            const parsed = parseOBJBuffer(objBuf);
+            const mtlMap = mtlText ? parseMTL(mtlText) : {};
+            betaTemplate = buildBetaTemplate(parsed, mtlMap);
+            setIntellStatus(`✔ Đã nạp xe Nhóm A (${(parsed.verts.length / 3).toLocaleString()} đỉnh)`);
+        }
+
+        async function tryAutoLoadBeta() {
+            try {
+                setIntellStatus(`Đang tải ${BETA_OBJ_URL} ...`);
+                const [o, m] = await Promise.all([fetch(BETA_OBJ_URL), fetch(BETA_MTL_URL).catch(() => null)]);
+                if (!o.ok) throw new Error('no obj');
+                const objBuf = await o.arrayBuffer();
+                const mtlText = (m && m.ok) ? await m.text() : '';
+                await loadBetaFromBuffers(objBuf, mtlText);
+                return true;
+            } catch (e) {
+                setIntellStatus(`⚠ Không tải được ${BETA_OBJ_URL}. Hãy chạy qua web server và đặt file cạnh file HTML.`);
+                return false;
+            }
+        }
+
+        function createBetaRobotInstance() {
+            const group = new THREE.Group();
+            const body = betaTemplate.clone(true);
+            group.add(body);
+
+            body.traverse(o => {
+                if (o.isMesh && !o.userData.isProxy) o.raycast = function () {};
+            });
+
+            const modelGroup = body.children[0];
+            const selectedLogoKey = document.getElementById('robot-logo-option').value;
+            const logoGeo = new THREE.PlaneGeometry(betaLogoLocal.size, betaLogoLocal.size);
+            logoGeo.rotateX(-Math.PI / 2);
+            const logoMat = new THREE.MeshBasicMaterial({
+                map: createRobotLogoTexture(selectedLogoKey),
+                transparent: true,
+                opacity: selectedLogoKey === 'blank' ? 0 : 1,
+                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+            });
+            const logo = new THREE.Mesh(logoGeo, logoMat);
+            logo.position.set(betaLogoLocal.x, betaLogoLocal.y, betaLogoLocal.z);
+            logo.raycast = function () {};
+            modelGroup.add(logo);
+            robotLogoDecalMeshes.push(logo);
+
+            group.updateMatrixWorld(true);
+            const size = new THREE.Vector3();
+            new THREE.Box3().setFromObject(group).getSize(size);
+
+            group.position.set((Math.random() - 0.5) * 0.3, TOP_Y, 0.3);
+            group.userData = {
+                sizeX: size.x, sizeY: size.y, sizeZ: size.z,
+                isFixedBase: false, helper: null
+            };
+
+            registerRobotVehicle(group);
+            scene.add(group);
+            draggableObjects.push(group);
+            snapToGround(group);
+            return group;
+        }
+
+        async function spawnDetailedRobotBeta() {
+            if (!betaTemplate) {
+                const ok = await tryAutoLoadBeta();
+                if (!ok) { betaPendingSpawn++; return; }
+            }
+            createBetaRobotInstance();
+        }
 
         function toggleUIPanel(isOpen) {
             if (isOpen) {
@@ -791,7 +1243,7 @@
         const draggableObjects = [];
         const robotVehicles = [];
         const robotLogoDecalMeshes = [];
-        const taskAttachments = []; // { taskObj, robotObj, localRobotAnchor, localTaskAnchor, robotPinMesh, taskPinMesh, linkLine }
+        const taskAttachments = [];
 
         const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP_Y);
         const raycaster = new THREE.Raycaster();
@@ -802,22 +1254,21 @@
         const planeIntersect = new THREE.Vector3();
         const offset = new THREE.Vector3();
 
-        // Trạng thái tạo điểm kết nối 2 bước:
-        // 'none' -> 'pick-robot-point' (chọn điểm trên xe / trước xe) -> 'pick-task-point' (chọn điểm trên khối nhiệm vụ)
         let linkStep = 'none';
         let pendingLinkTaskObj = null;
         let pendingLinkRobotObj = null;
         let pendingRobotWorldAnchor = null;
         let tempRobotAnchorMesh = null;
 
-        // Trạng thái hướng Point Đầu xe / Point Sau xe & đánh dấu point tự do (bỏ giới hạn sa bàn)
-        let robotHeadingMode = 'head'; // 'head' (Point Đầu xe) hoặc 'tail' (Point Sau xe)
+        let headingArrowVisible = false;
+        let headingDragMode = null;
+        let headingDragPlane = null;
+        let headingMoveOffset = new THREE.Vector3();
         let isMarkingPath = false;
         const pathPoints = [];
         const pathPointMeshes = [];
         let pathLineMesh = null;
 
-        // Trạng thái hoạt họa xe chạy theo các point
         let isRobotDriving = false;
         let driveSegments = [];
         let driveSegIdx = 0;
@@ -925,6 +1376,7 @@
             }
 
             cancelLinkMode();
+            setHeadingArrowState(false);
             pendingLinkTaskObj = contextTargetObject;
             pendingLinkRobotObj = targetRobot;
             linkStep = 'pick-robot-point';
@@ -932,7 +1384,6 @@
             hideContextMenu();
         }
 
-        // Đặt khối nhiệm vụ sao cho điểm chọn trên khối khớp với điểm kết nối trên xe
         function applyAttachmentPose(att) {
             if (!att || !att.robotObj || !att.taskObj) return;
             att.robotObj.updateMatrixWorld(true);
@@ -943,8 +1394,6 @@
 
             const delta = targetWorldPt.sub(currentTaskAnchorWorld);
             att.taskObj.position.add(delta);
-
-            // Đồng bộ góc xoay quanh trục Y theo xe nếu xe xoay
             att.taskObj.rotation.y = att.robotObj.rotation.y;
 
             att.taskObj.updateMatrixWorld(true);
@@ -969,7 +1418,6 @@
                 if (att.robotObj === moverObj) {
                     applyAttachmentPose(att);
                 } else if (att.taskObj === moverObj) {
-                    // Cập nhật lại điểm neo trên khối nhiệm vụ khi người dùng tự kéo khối trước khi dính
                     moverObj.updateMatrixWorld(true);
                     const hitWorld = att.localTaskAnchor.clone().applyMatrix4(moverObj.matrixWorld);
                     const robotWorld = att.localRobotAnchor.clone().applyMatrix4(att.robotObj.matrixWorld);
@@ -987,7 +1435,6 @@
                 return;
             }
 
-            // Gỡ kết nối cũ của khối này nếu đã có
             removeAttachmentForTask(pendingLinkTaskObj);
 
             pendingLinkRobotObj.updateMatrixWorld(true);
@@ -1029,22 +1476,315 @@
             updateConnectBanner();
         }
 
-        function updatePathStatusText() {
-            const dirLabel = robotHeadingMode === 'head' ? 'Point Đầu xe' : 'Point Sau xe';
-            const markLabel = isMarkingPath ? ' | Đang đánh dấu point tự do' : '';
-            document.getElementById('path-status-text').textContent =
-                `Hướng lái: ${dirLabel} | Số point: ${pathPoints.length}${markLabel}`;
+        function getHeadingDeg(robot) {
+            const angle = (robot && typeof robot.userData.headingAngle === 'number') ? robot.userData.headingAngle : 0;
+            const deg = Math.round((angle * 180) / Math.PI) % 360;
+            return deg < 0 ? deg + 360 : deg;
         }
 
-        function setRobotHeadingMode(mode) {
-            robotHeadingMode = mode;
-            document.getElementById('btn-head-point').classList.toggle('active', mode === 'head');
-            document.getElementById('btn-tail-point').classList.toggle('active', mode === 'tail');
+        function updatePathStatusText() {
+            const r = activeRobot || robotVehicles[robotVehicles.length - 1];
+            const deg = getHeadingDeg(r);
+            const savedMark = hasSavedHeading ? ' [Đã lưu]' : '';
+            let extra = '';
+            if (headingArrowVisible) extra = ' | Kéo vòng/tâm hoặc mũi tên rồi bấm Lưu hướng';
+            else if (isMarkingPath) extra = ' | Đang đánh dấu point tự do';
+            document.getElementById('path-status-text').textContent =
+                `Hướng xe: ${deg}°${savedMark} | Số point: ${pathPoints.length}${extra}`;
+        }
+
+        // Lưu hướng hiện tại của xe để không bị quay về trạng thái ban đầu
+        function saveCurrentHeading() {
+            const target = activeRobot || robotVehicles[robotVehicles.length - 1];
+            if (!target) return;
+
+            const angle = typeof target.userData.headingAngle === 'number' ? target.userData.headingAngle : 0;
+            const centerLocal = target.userData.headingCenterLocal
+                ? target.userData.headingCenterLocal.clone()
+                : new THREE.Vector3();
+
+            savedHeadingAngle = angle;
+            savedHeadingCenterLocal = centerLocal.clone();
+            hasSavedHeading = true;
+
+            target.userData.headingAngle = angle;
+            target.userData.headingCenterLocal = centerLocal.clone();
+            if (target.userData.headingRotPivot) {
+                target.userData.headingRotPivot.rotation.y = angle;
+            }
+            if (target.userData.headingArrow) {
+                target.userData.headingArrow.position.set(
+                    centerLocal.x,
+                    target.userData.headingArrowLocalY,
+                    centerLocal.z
+                );
+            }
+
+            setHeadingArrowState(false);
             updatePathStatusText();
+        }
+
+        function alignHeadCenterPerpendicularToPath(robot) {
+            if (!robot || !robot.userData.headingArrow || pathPoints.length === 0) return;
+            robot.updateMatrixWorld(true);
+            const arrow = robot.userData.headingArrow;
+            const centerWorld = new THREE.Vector3();
+            arrow.getWorldPosition(centerWorld);
+
+            let nearestPt = pathPoints[0];
+            let bestDistSq = Infinity;
+            for (let i = 0; i < pathPoints.length; i++) {
+                const dx = pathPoints[i].x - centerWorld.x;
+                const dz = pathPoints[i].z - centerWorld.z;
+                const d2 = dx * dx + dz * dz;
+                if (d2 < bestDistSq) {
+                    bestDistSq = d2;
+                    nearestPt = pathPoints[i];
+                }
+            }
+
+            const toPointLocal = robot.worldToLocal(new THREE.Vector3(nearestPt.x, centerWorld.y, nearestPt.z))
+                .sub(arrow.position);
+            toPointLocal.y = 0;
+            if (toPointLocal.lengthSq() > 1e-6) {
+                const perpLocal = new THREE.Vector3(-toPointLocal.z, 0, toPointLocal.x).normalize();
+                const curOffset = arrow.position.clone().sub(robot.userData.headingBaseLocal || new THREE.Vector3());
+                curOffset.y = 0;
+                const projLen = curOffset.dot(perpLocal);
+                const baseLocal = robot.userData.headingBaseLocal || new THREE.Vector3();
+                const nextLocal = baseLocal.clone().addScaledVector(perpLocal, projLen);
+                arrow.position.set(nextLocal.x, robot.userData.headingArrowLocalY, nextLocal.z);
+                robot.userData.headingCenterLocal = arrow.position.clone();
+            }
+        }
+
+        function createHeadingArrowGroup(robot) {
+            if (robot.userData.headingArrow) return robot.userData.headingArrow;
+
+            robot.updateMatrixWorld(true);
+            const bbox = new THREE.Box3().setFromObject(robot);
+            const centerWorld = new THREE.Vector3();
+            bbox.getCenter(centerWorld);
+            const baseLocal = robot.userData.headingBaseLocal || robot.worldToLocal(centerWorld);
+            const centerLocal = robot.userData.headingCenterLocal || baseLocal.clone();
+            const topLocalY = (typeof robot.userData.headingArrowLocalY === 'number')
+                ? robot.userData.headingArrowLocalY
+                : (robot.worldToLocal(new THREE.Vector3(centerWorld.x, bbox.max.y, centerWorld.z)).y + 0.028);
+
+            const radius = 0.064;
+            const root = new THREE.Group();
+            root.position.set(centerLocal.x, topLocalY, centerLocal.z);
+
+            const ringGeo = new THREE.RingGeometry(radius - 0.0022, radius + 0.0022, 64);
+            ringGeo.rotateX(-Math.PI / 2);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.88
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.userData.headingRole = 'move-center';
+            root.add(ring);
+
+            const tickMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, side: THREE.DoubleSide });
+            const tickGeo = new THREE.PlaneGeometry(0.0022, 0.007);
+            tickGeo.rotateX(-Math.PI / 2);
+            for (let t = 0; t < 12; t++) {
+                const a = (t / 12) * Math.PI * 2;
+                const tick = new THREE.Mesh(tickGeo, tickMat);
+                tick.position.set(Math.sin(a) * (radius - 0.005), 0.0005, Math.cos(a) * (radius - 0.005));
+                tick.rotation.y = a;
+                tick.userData.headingRole = 'move-center';
+                root.add(tick);
+            }
+
+            const centerHub = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.0115, 0.0115, 0.0055, 24),
+                new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.25 })
+            );
+            centerHub.position.set(0, 0.0028, 0);
+            centerHub.userData.headingRole = 'move-center';
+            root.add(centerHub);
+
+            const rotPivot = new THREE.Group();
+            rotPivot.rotation.y = robot.userData.headingAngle || 0;
+
+            const arrowMat = new THREE.MeshStandardMaterial({
+                color: 0xf97316,
+                emissive: 0xea580c,
+                emissiveIntensity: 0.42,
+                roughness: 0.22,
+                metalness: 0.12
+            });
+
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, radius * 0.72, 18), arrowMat);
+            shaft.rotation.x = Math.PI / 2;
+            shaft.position.set(0, 0.0045, radius * 0.36);
+            shaft.userData.headingRole = 'rotate';
+
+            const head = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.026, 24), arrowMat);
+            head.rotation.x = Math.PI / 2;
+            head.position.set(0, 0.0045, radius * 0.83);
+            head.userData.headingRole = 'rotate';
+
+            const knob = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 18, 18), arrowMat);
+            knob.position.set(0, 0.0045, radius);
+            knob.userData.headingRole = 'rotate';
+
+            rotPivot.add(shaft, head, knob);
+            root.add(rotPivot);
+            robot.add(root);
+
+            robot.userData.headingArrow = root;
+            robot.userData.headingRotPivot = rotPivot;
+            robot.userData.headingBaseLocal = baseLocal.clone();
+            robot.userData.headingCenterLocal = centerLocal.clone();
+            robot.userData.headingArrowLocalY = topLocalY;
+            return root;
+        }
+
+        function setHeadingArrowState(show) {
+            headingArrowVisible = show;
+            headingDragMode = null;
+            headingDragPlane = null;
+            document.getElementById('btn-pick-heading').classList.toggle('active', headingArrowVisible);
+
+            robotVehicles.forEach(r => {
+                if (r.userData.headingArrow) {
+                    r.userData.headingArrow.visible = headingArrowVisible;
+                    if (r.userData.headingRotPivot) {
+                        r.userData.headingRotPivot.rotation.y = r.userData.headingAngle || 0;
+                    }
+                }
+            });
+
+            if (headingArrowVisible) {
+                const targetRobot = activeRobot || robotVehicles[robotVehicles.length - 1];
+                if (targetRobot) {
+                    activeRobot = targetRobot;
+                    createHeadingArrowGroup(targetRobot);
+                    targetRobot.userData.headingArrow.visible = true;
+                    targetRobot.userData.headingRotPivot.rotation.y = targetRobot.userData.headingAngle || 0;
+                }
+            }
+            updatePathStatusText();
+        }
+
+        function toggleHeadingArrow() {
+            const nextState = !headingArrowVisible;
+            if (nextState) {
+                isMarkingPath = false;
+                document.getElementById('btn-mark-path-mode').classList.remove('active');
+                cancelLinkMode();
+            }
+            setHeadingArrowState(nextState);
+        }
+
+        function pickHeadingHandle(e) {
+            if (!headingArrowVisible) return null;
+            const p = getPointerPos(e);
+            mouse.x = p.x;
+            mouse.y = p.y;
+            raycaster.setFromCamera(mouse, camera);
+
+            for (let idx = robotVehicles.length - 1; idx >= 0; idx--) {
+                const robot = robotVehicles[idx];
+                const arrow = robot.userData.headingArrow;
+                if (!arrow || !arrow.visible) continue;
+                const handles = [];
+                arrow.traverse(o => {
+                    if (o.isMesh && o.userData.headingRole) handles.push(o);
+                });
+                const hits = raycaster.intersectObjects(handles, false);
+                if (hits.length > 0) {
+                    return {
+                        robot,
+                        role: hits[0].object.userData.headingRole,
+                        point: hits[0].point.clone()
+                    };
+                }
+            }
+            return null;
+        }
+
+        function beginHeadingDrag(hitInfo, e) {
+            const robot = hitInfo.robot;
+            const arrow = robot.userData.headingArrow;
+            if (!robot || !arrow) return;
+
+            robot.updateMatrixWorld(true);
+            const arrowWorldPos = new THREE.Vector3();
+            arrow.getWorldPosition(arrowWorldPos);
+            const ringNormal = new THREE.Vector3(0, 1, 0)
+                .applyQuaternion(robot.getWorldQuaternion(new THREE.Quaternion()))
+                .normalize();
+
+            headingDragPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(ringNormal, arrowWorldPos);
+            headingDragMode = hitInfo.role;
+
+            if (headingDragMode === 'move-center') {
+                const p = getPointerPos(e);
+                mouse.x = p.x;
+                mouse.y = p.y;
+                raycaster.setFromCamera(mouse, camera);
+                const hitPt = new THREE.Vector3();
+                if (raycaster.ray.intersectPlane(headingDragPlane, hitPt)) {
+                    headingMoveOffset.copy(arrowWorldPos).sub(hitPt);
+                } else {
+                    headingMoveOffset.set(0, 0, 0);
+                }
+            } else {
+                applyHeadingRotateFromPointer(robot, e);
+            }
+        }
+
+        function applyHeadingRotateFromPointer(robot, e) {
+            if (!robot || !robot.userData.headingArrow || !headingDragPlane) return;
+            robot.updateMatrixWorld(true);
+            const arrow = robot.userData.headingArrow;
+
+            const p = getPointerPos(e);
+            mouse.x = p.x;
+            mouse.y = p.y;
+            raycaster.setFromCamera(mouse, camera);
+
+            const hitPt = new THREE.Vector3();
+            if (!raycaster.ray.intersectPlane(headingDragPlane, hitPt)) return;
+
+            const localPt = arrow.worldToLocal(hitPt);
+            if (Math.hypot(localPt.x, localPt.z) < 0.002) return;
+
+            const angle = Math.atan2(localPt.x, localPt.z);
+            robot.userData.headingAngle = angle;
+            if (robot.userData.headingRotPivot) {
+                robot.userData.headingRotPivot.rotation.y = angle;
+            }
+            updatePathStatusText();
+        }
+
+        function applyHeadingCenterFromPointer(robot, e) {
+            if (!robot || !robot.userData.headingArrow || !headingDragPlane) return;
+            const p = getPointerPos(e);
+            mouse.x = p.x;
+            mouse.y = p.y;
+            raycaster.setFromCamera(mouse, camera);
+
+            const hitPt = new THREE.Vector3();
+            if (!raycaster.ray.intersectPlane(headingDragPlane, hitPt)) return;
+
+            const nextWorld = hitPt.add(headingMoveOffset);
+            robot.updateMatrixWorld(true);
+            const nextLocal = robot.worldToLocal(nextWorld);
+            const arrow = robot.userData.headingArrow;
+            arrow.position.set(nextLocal.x, robot.userData.headingArrowLocalY, nextLocal.z);
+            robot.userData.headingCenterLocal = arrow.position.clone();
+            alignHeadCenterPerpendicularToPath(robot);
         }
 
         function toggleMarkPathMode() {
             isMarkingPath = !isMarkingPath;
+            if (isMarkingPath && headingArrowVisible) setHeadingArrowState(false);
             document.getElementById('btn-mark-path-mode').classList.toggle('active', isMarkingPath);
             updatePathStatusText();
         }
@@ -1094,13 +1834,33 @@
             updatePathStatusText();
         }
 
+        function getRobotGuideWorldPos(robot) {
+            robot.updateMatrixWorld(true);
+            const cLocal = robot.userData.headingCenterLocal || new THREE.Vector3();
+            return new THREE.Vector3(cLocal.x, 0, cLocal.z).applyMatrix4(robot.matrixWorld);
+        }
+
+        function stopRobotDriving() {
+            isRobotDriving = false;
+        }
+
         function runRobotAlongPath() {
             const target = activeRobot || robotVehicles[robotVehicles.length - 1];
             if (!target || pathPoints.length < 2) return;
 
+            // Nếu đang tạm dừng giữa lộ trình trên đúng xe này thì chạy tiếp
+            if (driveTargetRobot === target && driveSegments.length > 0 && driveSegIdx < driveSegments.length) {
+                isRobotDriving = true;
+                isMarkingPath = false;
+                document.getElementById('btn-mark-path-mode').classList.remove('active');
+                updatePathStatusText();
+                return;
+            }
+
             driveTargetRobot = target;
             driveSegments = [];
-            const startPos = new THREE.Vector3(target.position.x, TOP_Y, target.position.z);
+            const guideStart = getRobotGuideWorldPos(target);
+            const startPos = new THREE.Vector3(guideStart.x, TOP_Y, guideStart.z);
             const firstPt = new THREE.Vector3(pathPoints[0].x, TOP_Y, pathPoints[0].z);
 
             if (startPos.distanceTo(firstPt) > 0.004) {
@@ -1124,8 +1884,17 @@
 
         function registerRobotVehicle(robotGroup) {
             robotGroup.userData.isRobot = true;
+            robotGroup.userData.headingAngle = hasSavedHeading ? savedHeadingAngle : 0;
+            if (hasSavedHeading && savedHeadingCenterLocal) {
+                robotGroup.userData.headingCenterLocal = savedHeadingCenterLocal.clone();
+            }
             robotVehicles.push(robotGroup);
             activeRobot = robotGroup;
+            if (headingArrowVisible) {
+                createHeadingArrowGroup(robotGroup);
+                robotGroup.userData.headingArrow.visible = true;
+            }
+            updatePathStatusText();
         }
 
         function snapToGround(obj) {
@@ -1405,94 +2174,6 @@
             });
         }
 
-        function createHubTopTexture() {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
-
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillRect(0, 0, 512, 512);
-
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(28, 28, 456, 456);
-
-            ctx.fillStyle = '#f1f5f9';
-            const btnW = 92, btnH = 56, btnY = 66;
-            const btnXs = [95, 210, 325];
-            btnXs.forEach((bx, idx) => {
-                ctx.beginPath();
-                ctx.roundRect(bx, btnY, btnW, btnH, 14);
-                ctx.fill();
-
-                ctx.strokeStyle = '#94a3b8';
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                const cx = bx + btnW / 2, cy = btnY + btnH / 2;
-                if (idx === 0) {
-                    ctx.moveTo(cx + 10, cy - 12); ctx.lineTo(cx - 10, cy); ctx.lineTo(cx + 10, cy + 12);
-                } else if (idx === 1) {
-                    ctx.moveTo(cx - 14, cy + 8); ctx.lineTo(cx, cy - 10); ctx.lineTo(cx + 14, cy + 8);
-                } else {
-                    ctx.moveTo(cx - 10, cy - 12); ctx.lineTo(cx + 10, cy); ctx.lineTo(cx - 10, cy + 12);
-                }
-                ctx.stroke();
-            });
-
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(128, 175, 256, 225);
-
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.colorSpace = THREE.SRGBColorSpace;
-            return tex;
-        }
-
-        function createE6ControllerTopTexture() {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
-
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillRect(0, 0, 512, 512);
-
-            ctx.fillStyle = '#1e293b';
-            ctx.beginPath();
-            ctx.roundRect(72, 48, 368, 240, 18);
-            ctx.fill();
-
-            ctx.fillStyle = '#e2e8f0';
-            ctx.font = 'bold 26px Arial, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('E6-RCU', 256, 86);
-
-            ctx.fillStyle = '#cbd5e1';
-            [138, 256, 374].forEach((bx, idx) => {
-                ctx.beginPath();
-                ctx.roundRect(bx - 36, 336, 72, 48, 10);
-                ctx.fill();
-                ctx.strokeStyle = '#64748b';
-                ctx.lineWidth = 3;
-                ctx.stroke();
-
-                ctx.fillStyle = '#334155';
-                ctx.beginPath();
-                if (idx === 0) {
-                    ctx.moveTo(bx + 8, 350); ctx.lineTo(bx - 8, 360); ctx.lineTo(bx + 8, 370);
-                } else if (idx === 1) {
-                    ctx.arc(bx, 360, 11, 0, Math.PI * 2);
-                } else {
-                    ctx.moveTo(bx - 8, 350); ctx.lineTo(bx + 8, 360); ctx.lineTo(bx - 8, 370);
-                }
-                ctx.fill();
-                ctx.fillStyle = '#cbd5e1';
-            });
-
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.colorSpace = THREE.SRGBColorSpace;
-            return tex;
-        }
-
         function spawnSelectedRobot() {
             const rType = document.getElementById('robot-type-select').value;
             if (rType === 'intell') {
@@ -1500,679 +2181,6 @@
             } else {
                 spawnDetailedRobotBeta();
             }
-        }
-
-        // Tạo Mẫu xe Intell bám sát từng bước lắp ráp từ Bước 1 đến Bước 23 trong tài liệu PDF Bảng C
-        function spawnIntellRobot() {
-            const group = new THREE.Group();
-
-            const lightGrayMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.38 });
-            const softGrayHoleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 });
-            const whiteTopMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 });
-            const redPartMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
-            const bluePinMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 });
-            const darkCharcoalMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.35 });
-            const lensMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.35, roughness: 0.2 });
-
-            function createTechnicBeam(length, height, thickness, mat, holesCount, holeAxis = 'y') {
-                const beamGroup = new THREE.Group();
-                beamGroup.add(new THREE.Mesh(new THREE.BoxGeometry(length, height, thickness), mat));
-                if (holesCount > 0) {
-                    const holeR = Math.min(height, thickness) * 0.28;
-                    const cylLen = (holeAxis === 'y' ? height : (holeAxis === 'z' ? thickness : length)) + 0.0006;
-                    const holeGeo = new THREE.CylinderGeometry(holeR, holeR, cylLen, 14);
-                    if (holeAxis === 'z') holeGeo.rotateX(Math.PI / 2);
-                    if (holeAxis === 'x') holeGeo.rotateZ(Math.PI / 2);
-                    const span = length - (length / holesCount);
-                    for (let i = 0; i < holesCount; i++) {
-                        const offset = holesCount === 1 ? 0 : (-span / 2 + (i / (holesCount - 1)) * span);
-                        const hole = new THREE.Mesh(holeGeo, softGrayHoleMat);
-                        hole.position.set(offset, 0, 0);
-                        beamGroup.add(hole);
-                    }
-                }
-                return beamGroup;
-            }
-
-            // Bước 1: Khung chữ nhật xám BP-7620 + 2 chốt đen BP-7012
-            const chassisW = 0.096, chassisH = 0.012, chassisD = 0.136;
-            const chassisY = 0.022;
-            const leftRail = createTechnicBeam(chassisD, chassisH, 0.012, lightGrayMat, 11, 'y');
-            leftRail.rotation.y = Math.PI / 2;
-            leftRail.position.set(-chassisW / 2 + 0.006, chassisY, -0.01);
-            group.add(leftRail);
-
-            const rightRail = createTechnicBeam(chassisD, chassisH, 0.012, lightGrayMat, 11, 'y');
-            rightRail.rotation.y = Math.PI / 2;
-            rightRail.position.set(chassisW / 2 - 0.006, chassisY, -0.01);
-            group.add(rightRail);
-
-            [-0.045, 0.035].forEach(cz => {
-                const crossBar = createTechnicBeam(chassisW - 0.024, chassisH, 0.012, lightGrayMat, 7, 'y');
-                crossBar.position.set(0, chassisY, cz);
-                group.add(crossBar);
-            });
-
-            [-0.016, 0.016].forEach(px => {
-                const pin7012 = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, 0.016, 14), darkCharcoalMat);
-                pin7012.position.set(px, chassisY + 0.010, -0.012);
-                group.add(pin7012);
-            });
-
-            // Bước 2–5, 8–12: Hai động cơ BE-3570 hai bên với nắp đỏ, thanh 5 lỗ BP-7524A, chốt đỏ/xanh & chốt T đen BP-7077
-            [-0.026, 0.026].forEach(mx => {
-                const sgn = mx < 0 ? -1 : 1;
-
-                const motorBody = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.042, 0.086), lightGrayMat);
-                motorBody.position.set(mx, 0.048, -0.012);
-                group.add(motorBody);
-
-                const frontMotorFace = new THREE.Mesh(new THREE.BoxGeometry(0.033, 0.034, 0.010), lightGrayMat);
-                frontMotorFace.position.set(mx, 0.046, 0.035);
-                group.add(frontMotorFace);
-
-                const rearVertBeam = createTechnicBeam(0.046, 0.010, 0.010, lightGrayMat, 5, 'x');
-                rearVertBeam.rotation.z = Math.PI / 2;
-                rearVertBeam.position.set(mx + sgn * 0.016, 0.056, -0.056);
-                group.add(rearVertBeam);
-
-                const rearPin = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.014, 14), darkCharcoalMat);
-                rearPin.rotation.z = Math.PI / 2;
-                rearPin.position.set(mx + sgn * 0.022, 0.076, -0.056);
-                group.add(rearPin);
-
-                const topMotorBar = createTechnicBeam(0.046, 0.009, 0.009, lightGrayMat, 5, 'z');
-                topMotorBar.position.set(mx, 0.072, -0.026);
-                group.add(topMotorBar);
-
-                [-0.036, -0.018].forEach((pz, pIdx) => {
-                    const pMat = pIdx === 0 ? bluePinMat : redPartMat;
-                    const pCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, 0.016, 14), pMat);
-                    pCyl.rotation.z = Math.PI / 2;
-                    pCyl.position.set(mx + sgn * 0.021, 0.072, pz);
-                    group.add(pCyl);
-                });
-
-                const sideBeam5 = createTechnicBeam(0.048, 0.009, 0.009, lightGrayMat, 5, 'x');
-                sideBeam5.rotation.y = Math.PI / 2;
-                sideBeam5.position.set(mx + sgn * 0.026, 0.072, -0.024);
-                group.add(sideBeam5);
-
-                const redCap = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.012, 24), redPartMat);
-                redCap.rotation.z = Math.PI / 2;
-                redCap.position.set(mx + sgn * 0.021, 0.046, -0.036);
-                group.add(redCap);
-
-                const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.008, 16), lightGrayMat);
-                sleeve.rotation.z = Math.PI / 2;
-                sleeve.position.set(mx + sgn * 0.029, 0.046, -0.036);
-                group.add(sleeve);
-
-                const axle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.004, 0.004), darkCharcoalMat);
-                axle.position.set(mx + sgn * 0.036, 0.046, -0.036);
-                group.add(axle);
-
-                [-0.022, -0.006].forEach(rz => {
-                    const redPin = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.014, 14), redPartMat);
-                    redPin.rotation.z = Math.PI / 2;
-                    redPin.position.set(mx + sgn * 0.020, 0.028, rz);
-                    group.add(redPin);
-                });
-            });
-
-            const blackT = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.010, 0.018), darkCharcoalMat);
-            blackT.position.set(0, 0.034, 0.056);
-            group.add(blackT);
-
-            // Bước 6: Bánh cầu định hướng phía trước BP-7621 + bóng BM-3045
-            const casterHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.020, 0.022, 24), darkCharcoalMat);
-            casterHousing.position.set(0, 0.018, 0.066);
-            group.add(casterHousing);
-
-            const casterBall = new THREE.Mesh(new THREE.SphereGeometry(0.011, 20, 20), softGrayHoleMat);
-            casterBall.position.set(0, 0.008, 0.066);
-            group.add(casterBall);
-
-            // Bước 15–16: Cặp bánh xe BP-7085 + lốp đen BP-8100 + cánh đỏ BP-7026
-            [-0.062, 0.062].forEach(wx => {
-                const wheelGrp = new THREE.Group();
-                const sgn = wx < 0 ? -1 : 1;
-
-                const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.022, 32), darkCharcoalMat);
-                tire.rotation.z = Math.PI / 2;
-                wheelGrp.add(tire);
-
-                const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.023, 24), softGrayHoleMat);
-                rim.rotation.z = Math.PI / 2;
-                wheelGrp.add(rim);
-
-                for (let n = 0; n < 6; n++) {
-                    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.0235, 0.0035, 0.032), softGrayHoleMat);
-                    spoke.rotation.x = (n / 6) * Math.PI;
-                    wheelGrp.add(spoke);
-                }
-
-                const redBlade = new THREE.Mesh(new THREE.ConeGeometry(0.007, 0.024, 6), redPartMat);
-                redBlade.rotation.z = sgn * Math.PI / 2;
-                redBlade.position.set(sgn * 0.012, 0, -0.008);
-                wheelGrp.add(redBlade);
-
-                wheelGrp.position.set(wx, 0.044, -0.036);
-                group.add(wheelGrp);
-            });
-
-            // Bước 13: Bộ điều khiển E6-RCU BE-5148 trên thân xe
-            const rcuW = 0.092, rcuH = 0.040, rcuD = 0.112;
-            const rcuY = 0.082, rcuZ = -0.015;
-            const rcuMats = [
-                lightGrayMat,
-                lightGrayMat,
-                new THREE.MeshBasicMaterial({ map: createE6ControllerTopTexture() }),
-                lightGrayMat,
-                lightGrayMat,
-                lightGrayMat
-            ];
-            const rcuBody = new THREE.Mesh(new THREE.BoxGeometry(rcuW, rcuH, rcuD), rcuMats);
-            rcuBody.position.set(0, rcuY, rcuZ);
-            group.add(rcuBody);
-
-            const rcuWhiteTop = new THREE.Mesh(new THREE.BoxGeometry(rcuW + 0.001, 0.007, rcuD + 0.001), whiteTopMat);
-            rcuWhiteTop.position.set(0, rcuY + rcuH / 2 - 0.003, rcuZ);
-            group.add(rcuWhiteTop);
-
-            const usbPort = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.002), darkCharcoalMat);
-            usbPort.position.set(0, rcuY + 0.007, rcuZ + rcuD / 2 + 0.0008);
-            group.add(usbPort);
-
-            const selectedLogoKey = document.getElementById('robot-logo-option').value;
-            const initialLogoTex = createRobotLogoTexture(selectedLogoKey);
-            const logoDecalGeo = new THREE.PlaneGeometry(0.046, 0.046);
-            logoDecalGeo.rotateX(-Math.PI / 2);
-            const logoDecalMat = new THREE.MeshBasicMaterial({
-                map: initialLogoTex,
-                transparent: true,
-                opacity: selectedLogoKey === 'blank' ? 0 : 1
-            });
-            const logoDecalMesh = new THREE.Mesh(logoDecalGeo, logoDecalMat);
-            logoDecalMesh.position.set(0, rcuY + rcuH / 2 + 0.0009, rcuZ - 0.022);
-            group.add(logoDecalMesh);
-            robotLogoDecalMeshes.push(logoDecalMesh);
-
-            // Bước 14–23: Thanh góc trắng BP-7078(06), thanh góc đen BP-7075 & cụm camera/mô-đun BE-1743 ngửa lên phía trước
-            [-0.036, 0.036].forEach(gx => {
-                const sgn = gx < 0 ? -1 : 1;
-
-                const vLeg = createTechnicBeam(0.048, 0.010, 0.010, whiteTopMat, 5, 'y');
-                vLeg.rotation.z = Math.PI / 2;
-                vLeg.position.set(gx, 0.062, 0.048);
-                group.add(vLeg);
-
-                const hLeg = createTechnicBeam(0.038, 0.010, 0.010, darkCharcoalMat, 4, 'y');
-                hLeg.rotation.y = Math.PI / 2;
-                hLeg.position.set(gx, 0.086, 0.064);
-                group.add(hLeg);
-
-                const angledFrontArm = createTechnicBeam(0.056, 0.009, 0.009, darkCharcoalMat, 6, 'x');
-                angledFrontArm.rotation.x = -0.35;
-                angledFrontArm.position.set(gx + sgn * 0.006, 0.104, 0.076);
-                group.add(angledFrontArm);
-            });
-
-            // Cụm BE-1743 đặt cao trên đầu giá đỡ phía trước và ngửa lên đúng hướng bản vẽ
-            const camGrp = new THREE.Group();
-            const camBox = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.044, 0.034), darkCharcoalMat);
-            camGrp.add(camBox);
-
-            const camSideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.010, 0.010), softGrayHoleMat);
-            camSideTrim.position.set(0, 0.006, 0.016);
-            camGrp.add(camSideTrim);
-
-            const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.006, 24), lensMat);
-            camLens.rotation.x = Math.PI / 2;
-            camLens.position.set(0, 0.006, 0.019);
-            camGrp.add(camLens);
-
-            camGrp.position.set(0, 0.116, 0.068);
-            camGrp.rotation.x = 0.52;
-            group.add(camGrp);
-
-            group.traverse(c => {
-                if (c.isMesh) {
-                    c.castShadow = true;
-                    c.receiveShadow = true;
-                }
-            });
-
-            const rawBox = new THREE.Box3().setFromObject(group);
-            const rawSize = new THREE.Vector3();
-            rawBox.getSize(rawSize);
-            const targetFootprint = 0.25;
-            const scaleFactor = targetFootprint / Math.max(rawSize.x, rawSize.z);
-            group.scale.setScalar(scaleFactor);
-
-            group.updateMatrixWorld(true);
-            const scaledBox = new THREE.Box3().setFromObject(group);
-            const scaledSize = new THREE.Vector3();
-            scaledBox.getSize(scaledSize);
-
-            const pos = { x: 0, z: -0.25 };
-            group.position.set(pos.x, TOP_Y, pos.z);
-            group.userData = {
-                sizeX: scaledSize.x,
-                sizeY: scaledSize.y,
-                sizeZ: scaledSize.z,
-                isFixedBase: false,
-                helper: null
-            };
-
-            registerRobotVehicle(group);
-            scene.add(group);
-            draggableObjects.push(group);
-            snapToGround(group);
-        }
-
-        function createHubTopTexture() {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
-
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillRect(0, 0, 512, 512);
-
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(28, 28, 456, 456);
-
-            ctx.fillStyle = '#f1f5f9';
-            const btnW = 92, btnH = 56, btnY = 66;
-            const btnXs = [95, 210, 325];
-            btnXs.forEach((bx, idx) => {
-                ctx.beginPath();
-                ctx.roundRect(bx, btnY, btnW, btnH, 14);
-                ctx.fill();
-
-                ctx.strokeStyle = '#94a3b8';
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                const cx = bx + btnW / 2, cy = btnY + btnH / 2;
-                if (idx === 0) {
-                    ctx.moveTo(cx + 10, cy - 12); ctx.lineTo(cx - 10, cy); ctx.lineTo(cx + 10, cy + 12);
-                } else if (idx === 1) {
-                    ctx.moveTo(cx - 14, cy + 8); ctx.lineTo(cx, cy - 10); ctx.lineTo(cx + 14, cy + 8);
-                } else {
-                    ctx.moveTo(cx - 10, cy - 12); ctx.lineTo(cx + 10, cy); ctx.lineTo(cx - 10, cy + 12);
-                }
-                ctx.stroke();
-            });
-
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(128, 175, 256, 225);
-
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.colorSpace = THREE.SRGBColorSpace;
-            return tex;
-        }
-
-        function spawnDetailedRobotBeta() {
-            const group = new THREE.Group();
-
-            const cyanMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.32 });
-            const softGrayPartMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.38 });
-            const softGrayHoleMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 });
-            const rimHoleGrayMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.45 });
-            const lightGrayPartMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.4 });
-            const darkCharcoalMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.35 });
-            const sensorEyeMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.4 });
-
-            function createTechnicBeam(length, height, thickness, mat, holesCount, holeAxis = 'y', endCrossHoles = false) {
-                const beamGroup = new THREE.Group();
-                const body = new THREE.Mesh(new THREE.BoxGeometry(length, height, thickness), mat);
-                beamGroup.add(body);
-
-                if (holesCount > 0) {
-                    const holeR = Math.min(height, thickness) * 0.28;
-                    const cylLen = (holeAxis === 'y' ? height : (holeAxis === 'z' ? thickness : length)) + 0.0006;
-                    const holeGeo = new THREE.CylinderGeometry(holeR, holeR, cylLen, 14);
-                    if (holeAxis === 'z') holeGeo.rotateX(Math.PI / 2);
-                    if (holeAxis === 'x') holeGeo.rotateZ(Math.PI / 2);
-
-                    const span = length - (length / holesCount);
-                    for (let i = 0; i < holesCount; i++) {
-                        const offset = holesCount === 1 ? 0 : (-span / 2 + (i / (holesCount - 1)) * span);
-                        const hole = new THREE.Mesh(holeGeo, softGrayHoleMat);
-                        hole.position.set(offset, 0, 0);
-                        beamGroup.add(hole);
-
-                        if (endCrossHoles && (i === 0 || i === holesCount - 1)) {
-                            const bar1 = new THREE.Mesh(new THREE.BoxGeometry(holeR * 1.4, cylLen + 0.0002, holeR * 0.42), rimHoleGrayMat);
-                            const bar2 = new THREE.Mesh(new THREE.BoxGeometry(holeR * 0.42, cylLen + 0.0002, holeR * 1.4), rimHoleGrayMat);
-                            bar1.position.set(offset, 0, 0);
-                            bar2.position.set(offset, 0, 0);
-                            beamGroup.add(bar1, bar2);
-                        }
-                    }
-                }
-                return beamGroup;
-            }
-
-            const motorW = 0.036, motorH = 0.044, motorD = 0.088;
-            const motorZ = -0.045, motorY = 0.046;
-            [-0.024, 0.024].forEach(mx => {
-                const motor = new THREE.Mesh(new THREE.BoxGeometry(motorW, motorH, motorD), softGrayPartMat);
-                motor.position.set(mx, motorY, motorZ);
-                group.add(motor);
-
-                [-0.032, 0.004, 0.034].forEach(hz => {
-                    const mHole = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, motorH + 0.0006, 12), softGrayHoleMat);
-                    mHole.position.set(mx, motorY, motorZ + hz);
-                    group.add(mHole);
-                });
-            });
-
-            [-0.046, 0.046].forEach(hx => {
-                const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.008, 24), cyanMat);
-                hubCap.rotation.z = Math.PI / 2;
-                hubCap.position.set(hx, motorY, -0.062);
-                group.add(hubCap);
-
-                const sgn = hx < 0 ? -1 : 1;
-                [[-0.007, 0], [0.007, 0], [0, -0.007], [0, 0.007]].forEach(([dy, dz]) => {
-                    const cHole = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.0084, 12), softGrayHoleMat);
-                    cHole.rotation.z = Math.PI / 2;
-                    cHole.position.set(hx + sgn * 0.0003, motorY + dy, -0.062 + dz);
-                    group.add(cHole);
-                });
-            });
-
-            const backConn = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.028, 0.014), lightGrayPartMat);
-            backConn.position.set(0, motorY, -0.092);
-            group.add(backConn);
-            [-0.008, 0, 0.008].forEach(dy => {
-                const pHole = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.015, 12), softGrayHoleMat);
-                pHole.rotation.x = Math.PI / 2;
-                pHole.position.set(0, motorY + dy, -0.092);
-                group.add(pHole);
-            });
-
-            const frameOuterW = 0.092;
-            const frameOuterD = 0.124;
-            const frameBarT = 0.010;
-            const frameY = 0.073;
-            const frameZ = -0.035;
-
-            const frameLeft = createTechnicBeam(frameOuterD, frameBarT, frameBarT, cyanMat, 11, 'y');
-            frameLeft.rotation.y = Math.PI / 2;
-            frameLeft.position.set(-frameOuterW / 2 + frameBarT / 2, frameY, frameZ);
-            group.add(frameLeft);
-
-            const frameRight = createTechnicBeam(frameOuterD, frameBarT, frameBarT, cyanMat, 11, 'y');
-            frameRight.rotation.y = Math.PI / 2;
-            frameRight.position.set(frameOuterW / 2 - frameBarT / 2, frameY, frameZ);
-            group.add(frameRight);
-
-            const frameFront = createTechnicBeam(frameOuterW - frameBarT * 2, frameBarT, frameBarT, cyanMat, 7, 'y');
-            frameFront.position.set(0, frameY, frameZ + frameOuterD / 2 - frameBarT / 2);
-            group.add(frameFront);
-
-            const frameBack = createTechnicBeam(frameOuterW - frameBarT * 2, frameBarT, frameBarT, cyanMat, 7, 'y');
-            frameBack.position.set(0, frameY, frameZ - frameOuterD / 2 + frameBarT / 2);
-            group.add(frameBack);
-
-            [-0.022, 0, 0.022].forEach(hx => {
-                const fHole = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, frameOuterD + 0.0006, 12), softGrayHoleMat);
-                fHole.rotation.x = Math.PI / 2;
-                fHole.position.set(hx, frameY, frameZ);
-                group.add(fHole);
-            });
-            [-0.04, -0.015, 0.010].forEach(hz => {
-                const sHole = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, frameOuterW + 0.0006, 12), softGrayHoleMat);
-                sHole.rotation.z = Math.PI / 2;
-                sHole.position.set(0, frameY, frameZ + hz);
-                group.add(sHole);
-            });
-
-            const pegGeo = new THREE.CylinderGeometry(0.0042, 0.0042, 0.018, 16);
-            const pegCapGeo = new THREE.CylinderGeometry(0.0058, 0.0058, 0.003, 16);
-            [-0.038, 0.038].forEach(px => {
-                const peg = new THREE.Mesh(pegGeo, lightGrayPartMat);
-                peg.position.set(px, frameY + 0.012, 0.018);
-                group.add(peg);
-
-                const cap = new THREE.Mesh(pegCapGeo, lightGrayPartMat);
-                cap.position.set(px, frameY + 0.021, 0.018);
-                group.add(cap);
-            });
-
-            const hubW = 0.088;
-            const hubH = 0.038;
-            const hubD = 0.088;
-            const hubZ = -0.048;
-            const hubY = frameY + frameBarT / 2 + hubH / 2;
-
-            const hubTopTex = createHubTopTexture();
-            const hubMaterials = [
-                cyanMat,
-                cyanMat,
-                new THREE.MeshBasicMaterial({ map: hubTopTex }),
-                cyanMat,
-                cyanMat,
-                cyanMat
-            ];
-            const hubBody = new THREE.Mesh(new THREE.BoxGeometry(hubW, hubH, hubD), hubMaterials);
-            hubBody.position.set(0, hubY, hubZ);
-            group.add(hubBody);
-
-            const hubLid = new THREE.Mesh(new THREE.BoxGeometry(hubW + 0.001, 0.005, hubD + 0.001), softGrayPartMat);
-            hubLid.position.set(0, hubY + hubH / 2 - 0.002, hubZ);
-            group.add(hubLid);
-
-            const selectedLogoKey = document.getElementById('robot-logo-option').value;
-            const initialLogoTex = createRobotLogoTexture(selectedLogoKey);
-            const logoDecalGeo = new THREE.PlaneGeometry(hubW * 0.72, hubD * 0.72);
-            logoDecalGeo.rotateX(-Math.PI / 2);
-            const logoDecalMat = new THREE.MeshBasicMaterial({
-                map: initialLogoTex,
-                transparent: true,
-                opacity: selectedLogoKey === 'blank' ? 0 : 1
-            });
-            const logoDecalMesh = new THREE.Mesh(logoDecalGeo, logoDecalMat);
-            logoDecalMesh.position.set(0, hubY + hubH / 2 + 0.0008, hubZ);
-            group.add(logoDecalMesh);
-            robotLogoDecalMeshes.push(logoDecalMesh);
-
-            const portGeo = new THREE.BoxGeometry(0.013, 0.014, 0.003);
-            const portMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 });
-            [-0.024, -0.008, 0.008, 0.024].forEach(px => {
-                const pFront = new THREE.Mesh(portGeo, portMat);
-                pFront.position.set(px, hubY + 0.003, hubZ + hubD / 2 + 0.001);
-                group.add(pFront);
-            });
-            [-0.022, -0.006, 0.010].forEach(px => {
-                const pBack = new THREE.Mesh(portGeo, portMat);
-                pBack.position.set(px, hubY + 0.003, hubZ - hubD / 2 - 0.001);
-                group.add(pBack);
-            });
-            const usbRim = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.005, 0.003), lightGrayPartMat);
-            usbRim.position.set(0.028, hubY + 0.008, hubZ - hubD / 2 - 0.001);
-            group.add(usbRim);
-
-            [-0.014, 0, 0.014].forEach(hz => {
-                const sideHoleTop = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, hubW + 0.001, 12), softGrayHoleMat);
-                sideHoleTop.rotation.z = Math.PI / 2;
-                sideHoleTop.position.set(0, hubY + 0.006, hubZ + hz);
-                group.add(sideHoleTop);
-            });
-
-            const wheelRadius = 0.046;
-            const wheelWidth = 0.024;
-            const wheelZ = -0.062;
-            const wheelY = wheelRadius;
-
-            [-0.062, 0.062].forEach(wx => {
-                const wheelAssembly = new THREE.Group();
-                const outSign = wx < 0 ? -1 : 1;
-
-                const tireGeo = new THREE.CylinderGeometry(wheelRadius, wheelRadius, wheelWidth, 36);
-                tireGeo.rotateZ(Math.PI / 2);
-                const tire = new THREE.Mesh(tireGeo, softGrayPartMat);
-                wheelAssembly.add(tire);
-
-                const rimGeo = new THREE.CylinderGeometry(wheelRadius * 0.68, wheelRadius * 0.68, wheelWidth + 0.001, 28);
-                rimGeo.rotateZ(Math.PI / 2);
-                const rim = new THREE.Mesh(rimGeo, darkCharcoalMat);
-                wheelAssembly.add(rim);
-
-                [[-0.015, 0], [0.015, 0], [0, -0.015], [0, 0.015]].forEach(([dy, dz]) => {
-                    const rHole = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, wheelWidth + 0.0018, 14), softGrayHoleMat);
-                    rHole.rotation.z = Math.PI / 2;
-                    rHole.position.set(outSign * 0.0004, dy, dz);
-                    wheelAssembly.add(rHole);
-                });
-
-                const axleH = new THREE.Mesh(new THREE.BoxGeometry(wheelWidth + 0.0025, 0.0025, 0.0075), cyanMat);
-                const axleV = new THREE.Mesh(new THREE.BoxGeometry(wheelWidth + 0.0025, 0.0075, 0.0025), cyanMat);
-                wheelAssembly.add(axleH, axleV);
-
-                wheelAssembly.position.set(wx, wheelY, wheelZ);
-                group.add(wheelAssembly);
-            });
-
-            const casterZ = 0.012;
-            const casterBracket = createTechnicBeam(0.036, 0.026, 0.010, softGrayPartMat, 3, 'z');
-            casterBracket.position.set(0, 0.034, casterZ);
-            group.add(casterBracket);
-
-            const casterCup = new THREE.Mesh(
-                new THREE.SphereGeometry(0.017, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
-                softGrayPartMat
-            );
-            casterCup.position.set(0, 0.022, casterZ);
-            group.add(casterCup);
-
-            const casterBall = new THREE.Mesh(new THREE.SphereGeometry(0.014, 20, 20), softGrayPartMat);
-            casterBall.position.set(0, 0.014, casterZ);
-            group.add(casterBall);
-
-            const frontAssemblyZ = 0.036;
-
-            const beam11 = createTechnicBeam(0.112, 0.010, 0.010, softGrayPartMat, 11, 'y');
-            beam11.position.set(0, 0.052, frontAssemblyZ - 0.006);
-            group.add(beam11);
-
-            const lineTracker = new THREE.Mesh(new THREE.BoxGeometry(0.118, 0.018, 0.014), cyanMat);
-            lineTracker.position.set(0, 0.038, frontAssemblyZ);
-            group.add(lineTracker);
-
-            const beam13 = createTechnicBeam(0.145, 0.010, 0.010, cyanMat, 13, 'y');
-            beam13.position.set(0.018, 0.024, frontAssemblyZ + 0.004);
-            group.add(beam13);
-
-            [-0.044, 0.044].forEach(bx => {
-                const blackConnector = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.022, 0.014), darkCharcoalMat);
-                blackConnector.position.set(bx, 0.042, frontAssemblyZ + 0.010);
-                group.add(blackConnector);
-
-                const blueEye = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.015, 16), sensorEyeMat);
-                blueEye.rotation.x = Math.PI / 2;
-                blueEye.position.set(bx, 0.045, frontAssemblyZ + 0.010);
-                group.add(blueEye);
-
-                const lowerHole = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.015, 14), softGrayHoleMat);
-                lowerHole.rotation.x = Math.PI / 2;
-                lowerHole.position.set(bx, 0.036, frontAssemblyZ + 0.010);
-                group.add(lowerHole);
-            });
-
-            [-0.048, 0.048].forEach(sx => {
-                const dir = sx < 0 ? -1 : 1;
-                const upperWingSide = createTechnicBeam(0.048, 0.010, 0.010, softGrayPartMat, 5, 'y', true);
-                upperWingSide.position.set(sx + dir * 0.016, 0.056, frontAssemblyZ + 0.004);
-                group.add(upperWingSide);
-
-                const upperWingForward = createTechnicBeam(0.032, 0.010, 0.010, softGrayPartMat, 3, 'y', true);
-                upperWingForward.rotation.y = Math.PI / 2;
-                upperWingForward.position.set(sx - dir * 0.004, 0.056, frontAssemblyZ + 0.016);
-                group.add(upperWingForward);
-            });
-
-            [-0.022, 0.022].forEach(ax => {
-                const dir = ax < 0 ? -1 : 1;
-                const armBase = createTechnicBeam(0.032, 0.010, 0.010, softGrayPartMat, 3, 'y', true);
-                armBase.position.set(ax, 0.032, frontAssemblyZ + 0.014);
-                group.add(armBase);
-
-                const armDiag = createTechnicBeam(0.028, 0.010, 0.010, softGrayPartMat, 2, 'y', false);
-                armDiag.rotation.y = dir * (Math.PI / 4);
-                armDiag.position.set(ax + dir * 0.022, 0.032, frontAssemblyZ + 0.026);
-                group.add(armDiag);
-
-                const armLong = createTechnicBeam(0.088, 0.010, 0.010, softGrayPartMat, 8, 'y', true);
-                armLong.rotation.y = Math.PI / 2;
-                armLong.position.set(ax + dir * 0.032, 0.032, frontAssemblyZ + 0.076);
-                group.add(armLong);
-            });
-
-            const sensorArmSide = createTechnicBeam(0.044, 0.010, 0.010, softGrayPartMat, 4, 'y', true);
-            sensorArmSide.position.set(0.074, 0.032, frontAssemblyZ + 0.014);
-            group.add(sensorArmSide);
-
-            const sensorArmFront = createTechnicBeam(0.030, 0.010, 0.010, softGrayPartMat, 3, 'y', true);
-            sensorArmFront.rotation.y = Math.PI / 2;
-            sensorArmFront.position.set(0.056, 0.032, frontAssemblyZ + 0.024);
-            group.add(sensorArmFront);
-
-            const colorSensorGroup = new THREE.Group();
-            const csBody = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.018, 0.018), softGrayPartMat);
-            csBody.position.set(0, 0, 0);
-            colorSensorGroup.add(csBody);
-
-            const csBlackHead = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.019, 0.019), darkCharcoalMat);
-            csBlackHead.position.set(0.017, 0, 0);
-            colorSensorGroup.add(csBlackHead);
-
-            [-0.004, 0.004].forEach(ez => {
-                const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.002, 12), sensorEyeMat);
-                lens.rotation.z = Math.PI / 2;
-                lens.position.set(0.0242, 0, ez);
-                colorSensorGroup.add(lens);
-            });
-
-            colorSensorGroup.position.set(0.088, 0.020, frontAssemblyZ + 0.030);
-            group.add(colorSensorGroup);
-
-            group.traverse(c => {
-                if (c.isMesh) {
-                    c.castShadow = true;
-                    c.receiveShadow = true;
-                }
-            });
-
-            const rawBox = new THREE.Box3().setFromObject(group);
-            const rawSize = new THREE.Vector3();
-            rawBox.getSize(rawSize);
-            const targetFootprint = 0.25;
-            const scaleFactor = targetFootprint / Math.max(rawSize.x, rawSize.z);
-            group.scale.setScalar(scaleFactor);
-
-            group.updateMatrixWorld(true);
-            const scaledBox = new THREE.Box3().setFromObject(group);
-            const scaledSize = new THREE.Vector3();
-            scaledBox.getSize(scaledSize);
-
-            const pos = { x: 0, z: 0.3 };
-            group.position.set(pos.x, TOP_Y, pos.z);
-            group.userData = {
-                sizeX: scaledSize.x,
-                sizeY: scaledSize.y,
-                sizeZ: scaledSize.z,
-                isFixedBase: false,
-                helper: null
-            };
-
-            registerRobotVehicle(group);
-            scene.add(group);
-            draggableObjects.push(group);
-            snapToGround(group);
         }
 
         const tagMatrices = [
@@ -2225,7 +2233,6 @@
             snapToGround(mesh);
         }
 
-        // 1. Khối lập phương kích thước tùy chỉnh
         function spawnCubes() {
             const unit = document.getElementById('cube-unit').value;
             const wM = toMeters(parseFloat(document.getElementById('cube-w').value) || 3, unit);
@@ -2241,7 +2248,6 @@
             }
         }
 
-        // 2. Khối trụ
         function spawnCylinders() {
             const color = parseInt(document.getElementById('cyl-color').value);
             const qty = Math.max(1, parseInt(document.getElementById('cyl-qty').value) || 1);
@@ -2253,7 +2259,6 @@
             }
         }
 
-        // 3. Mã QR / Tag
         function spawnQR() {
             const qrIdx = parseInt(document.getElementById('qr-id').value);
             const qty = Math.max(1, parseInt(document.getElementById('qr-qty').value) || 1);
@@ -2264,7 +2269,6 @@
             }
         }
 
-        // 4. Khung khoét đáy
         function spawnHollowBoxes() {
             const qty = Math.max(1, parseInt(document.getElementById('hollow-qty').value) || 1);
             const mat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 });
@@ -2279,7 +2283,6 @@
             }
         }
 
-        // 5. Khối hộp kín full mặt
         function spawnFullBoxes() {
             const qty = Math.max(1, parseInt(document.getElementById('solid-box-qty').value) || 1);
             const geo = new THREE.BoxGeometry(0.1, 0.05, 0.1);
@@ -2288,7 +2291,6 @@
             }
         }
 
-        // 6. Thành cầu: dài 200mm (0.20m), cao 20mm (0.02m), chân đế 10mm (0.01m)
         function spawnBridgeRail() {
             const qty = Math.max(1, parseInt(document.getElementById('bridge-rail-qty').value) || 1);
             const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.05 });
@@ -2327,7 +2329,6 @@
             }
         }
 
-        // 7. Khung thành: rộng 15cm (0.15m), cao 10cm (0.10m), sâu 7cm (0.07m)
         function spawnGoalFrame() {
             const qty = Math.max(1, parseInt(document.getElementById('goal-frame-qty').value) || 1);
             const frameMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 });
@@ -2402,7 +2403,6 @@
             }
         }
 
-        // 8. Bóng bàn: hình cầu đường kính 40mm (0.04m), chọn nhiều màu
         function spawnPingPongBall() {
             const qty = Math.max(1, parseInt(document.getElementById('pingpong-qty').value) || 1);
             const color = parseInt(document.getElementById('pingpong-color').value);
@@ -2415,7 +2415,6 @@
             }
         }
 
-        // 9. Bảng chỉ dẫn / Biển giao thông (1 mặt vuông phía trước +Z, nhiều màu)
         function spawnSquareSign() {
             const qty = Math.max(1, parseInt(document.getElementById('square-sign-qty').value) || 1);
             const colorHex = parseInt(document.getElementById('square-sign-color').value);
@@ -2469,7 +2468,6 @@
             }
         }
 
-        // 10. Cột biểu tượng thành phố (Đáy Ø40mm, cao 100mm, cờ 30x25mm, nhiều màu)
         function createCityFlagTexture(colorHex) {
             const canvas = document.createElement('canvas');
             canvas.width = 512;
@@ -2515,12 +2513,12 @@
             const qty = Math.max(1, parseInt(document.getElementById('city-flag-qty').value) || 1);
             const colorHex = parseInt(document.getElementById('city-flag-color').value);
 
-            const baseR = 0.020; // Ø40mm
+            const baseR = 0.020;
             const baseH = 0.010;
-            const poleH = 0.100; // Cao 100mm
+            const poleH = 0.100;
             const poleR = 0.0032;
-            const flagW = 0.030; // 30mm
-            const flagH = 0.025; // 25mm
+            const flagW = 0.030;
+            const flagH = 0.025;
             const flagT = 0.0015;
 
             const themeMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35 });
@@ -2561,19 +2559,18 @@
             }
         }
 
-        // 11. Mã QR Code trụ đứng (Đế 60x60x10mm, cao tổng 100mm, mặt mã 50x50mm)
         function spawnQRStand() {
             const qty = Math.max(1, parseInt(document.getElementById('qr-stand-qty').value) || 1);
             const qrIdx = parseInt(document.getElementById('qr-stand-id').value);
             const colorHex = parseInt(document.getElementById('qr-stand-color').value);
 
-            const baseSize = 0.060; // 60mm
-            const baseH = 0.010;    // 10mm
-            const poleH = 0.040;    // 40mm lộ ra
-            const poleR = 0.006;    // Ø12mm
-            const headSize = 0.050; // 50mm
-            const headThick = 0.020;// 20mm
-            const totalH = baseH + poleH + headSize; // 100mm
+            const baseSize = 0.060;
+            const baseH = 0.010;
+            const poleH = 0.040;
+            const poleR = 0.006;
+            const headSize = 0.050;
+            const headThick = 0.020;
+            const totalH = baseH + poleH + headSize;
 
             const standMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.42 });
             const qrFaceMat = new THREE.MeshBasicMaterial({ map: tagTextures[qrIdx] });
@@ -2607,7 +2604,6 @@
             }
         }
 
-        // 12. Đài nhạc nước (Đế & mặt trên Ø40mm, thân giữa Ø30mm, cao 50mm, nhiều màu)
         function createFountainBandTexture(colorHex) {
             const canvas = document.createElement('canvas');
             canvas.width = 512;
@@ -2669,9 +2665,9 @@
             const qty = Math.max(1, parseInt(document.getElementById('fountain-qty').value) || 1);
             const colorHex = parseInt(document.getElementById('fountain-color').value);
 
-            const outerR = 0.020; // Ø40mm
-            const midR = 0.015;   // Ø30mm
-            const totalH = 0.050; // Cao 50mm
+            const outerR = 0.020;
+            const midR = 0.015;
+            const totalH = 0.050;
             const baseH = 0.011;
             const topRimH = 0.008;
             const midH = totalH - baseH - topRimH;
@@ -2706,7 +2702,6 @@
             }
         }
 
-        // 13. Khối hình ảnh (Kích thước tùy chỉnh, nhiều màu & số lượng, có cặp sách)
         function createIconCubeTexture(iconType, colorHex) {
             const canvas = document.createElement('canvas');
             canvas.width = 256;
@@ -2814,6 +2809,7 @@
 
         function clearAllObjects() {
             cancelLinkMode();
+            setHeadingArrowState(false);
             for (let i = taskAttachments.length - 1; i >= 0; i--) {
                 const att = taskAttachments[i];
                 if (att.robotPinMesh && att.robotPinMesh.parent) att.robotPinMesh.parent.remove(att.robotPinMesh);
@@ -2868,9 +2864,29 @@
         function resetRotationSelected() {
             if (contextTargetObject) {
                 contextTargetObject.rotation.set(0, 0, 0);
+                if (contextTargetObject.userData.isRobot) {
+                    const restoreAngle = hasSavedHeading ? savedHeadingAngle : 0;
+                    const restoreCenter = hasSavedHeading && savedHeadingCenterLocal
+                        ? savedHeadingCenterLocal.clone()
+                        : (contextTargetObject.userData.headingBaseLocal || new THREE.Vector3());
+
+                    contextTargetObject.userData.headingAngle = restoreAngle;
+                    contextTargetObject.userData.headingCenterLocal = restoreCenter.clone();
+                    if (contextTargetObject.userData.headingRotPivot) {
+                        contextTargetObject.userData.headingRotPivot.rotation.y = restoreAngle;
+                    }
+                    if (contextTargetObject.userData.headingArrow) {
+                        contextTargetObject.userData.headingArrow.position.set(
+                            restoreCenter.x,
+                            contextTargetObject.userData.headingArrowLocalY,
+                            restoreCenter.z
+                        );
+                    }
+                }
                 snapToGround(contextTargetObject);
                 syncAttachmentsFor(contextTargetObject);
                 hideContextMenu();
+                updatePathStatusText();
             }
         }
         function deleteSelectedObject() {
@@ -2894,6 +2910,7 @@
                 if (activeRobot === contextTargetObject) activeRobot = robotVehicles[robotVehicles.length - 1] || null;
                 contextTargetObject = null;
                 hideContextMenu();
+                updatePathStatusText();
             }
         }
         function toggleFixSelected() { if (contextTargetObject) { contextTargetObject.userData.isFixedBase = !contextTargetObject.userData.isFixedBase; hideContextMenu(); } }
@@ -2918,11 +2935,20 @@
         }
 
         window.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('#ui-panel') || e.target.closest('#context-menu') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel') || e.target.closest('#connect-banner')) return;
+            if (e.target.closest('#ui-panel') || e.target.closest('#context-menu') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel') || e.target.closest('#connect-banner') || e.target.closest('#floating-drive-bar')) return;
             hideContextMenu();
             if (transformControls.dragging) return;
 
             if (e.button === 0) {
+                const handleHit = pickHeadingHandle(e);
+                if (handleHit) {
+                    isRobotDriving = false;
+                    activeRobot = handleHit.robot;
+                    controls.enabled = false;
+                    beginHeadingDrag(handleHit, e);
+                    return;
+                }
+
                 if (linkStep === 'pick-robot-point') {
                     const hit = getIntersectedHit(e);
                     if (hit && hit.object === pendingLinkRobotObj) {
@@ -2970,7 +2996,14 @@
                 const target = getIntersectedObject(e);
                 if (target) {
                     isRobotDriving = false;
-                    if (target.userData.isRobot) activeRobot = target;
+                    if (target.userData.isRobot) {
+                        activeRobot = target;
+                        if (headingArrowVisible) {
+                            createHeadingArrowGroup(target);
+                            target.userData.headingArrow.visible = true;
+                        }
+                        updatePathStatusText();
+                    }
                     controls.enabled = false; selectedObject = target;
                     if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) offset.copy(selectedObject.position).sub(planeIntersect);
                 } else if (transformControls.object) { transformControls.detach(); gizmoGuide.style.display = 'none'; }
@@ -2978,6 +3011,11 @@
         });
 
         window.addEventListener('pointermove', (e) => {
+            if (headingDragMode && activeRobot) {
+                if (headingDragMode === 'rotate') applyHeadingRotateFromPointer(activeRobot, e);
+                else if (headingDragMode === 'move-center') applyHeadingCenterFromPointer(activeRobot, e);
+                return;
+            }
             if (transformControls.dragging || !selectedObject) return;
             const p = getPointerPos(e); mouse.x = p.x; mouse.y = p.y;
             raycaster.setFromCamera(mouse, camera);
@@ -2992,10 +3030,15 @@
             }
         });
 
-        window.addEventListener('pointerup', () => { selectedObject = null; if (!transformControls.dragging) controls.enabled = true; });
+        window.addEventListener('pointerup', () => {
+            headingDragMode = null;
+            headingDragPlane = null;
+            selectedObject = null;
+            if (!transformControls.dragging) controls.enabled = true;
+        });
 
         window.addEventListener('contextmenu', (e) => {
-            if (e.target.closest('#ui-panel') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel') || e.target.closest('#connect-banner')) return;
+            if (e.target.closest('#ui-panel') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel') || e.target.closest('#connect-banner') || e.target.closest('#floating-drive-bar')) return;
             const target = getIntersectedObject(e);
             if (target) {
                 e.preventDefault(); contextTargetObject = target;
@@ -3013,35 +3056,89 @@
         });
 
         function applyTexture(imageSource) {
+            const prevTex = boardMaterials[2].map;
             const texture = new THREE.Texture(imageSource);
-            texture.colorSpace = THREE.SRGBColorSpace; texture.needsUpdate = true;
-            boardMaterials[2].map = texture; boardMaterials[2].needsUpdate = true;
+            texture.colorSpace = THREE.SRGBColorSpace;
+            texture.minFilter = THREE.LinearMipmapLinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            texture.needsUpdate = true;
+
+            boardMaterials[2].map = texture;
+            boardMaterials[2].needsUpdate = true;
+
+            if (prevTex && prevTex !== boardTopTexture) {
+                prevTex.dispose();
+            }
         }
 
         async function loadPDF(arrayBuffer) {
-            const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-            const pdf = await loadingTask.promise; const page = await pdf.getPage(1);
-            const viewport = page.getViewport({ scale: 2.5 });
-            const canvas = document.createElement('canvas'); const context = canvas.getContext('2d');
-            canvas.width = viewport.width; canvas.height = viewport.height;
+            const typedArray = new Uint8Array(arrayBuffer);
+            const loadingTask = pdfjsLib.getDocument({ data: typedArray });
+            const pdf = await loadingTask.promise;
+            const page = await pdf.getPage(1);
+            const baseViewport = page.getViewport({ scale: 1 });
+            const targetWidth = 2400;
+            const scale = Math.max(1.5, Math.min(3.5, targetWidth / baseViewport.width));
+            const viewport = page.getViewport({ scale });
+
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = Math.round(viewport.width);
+            canvas.height = Math.round(viewport.height);
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+
             await page.render({ canvasContext: context, viewport: viewport }).promise;
             applyTexture(canvas);
         }
 
         function handleFile(file) {
             if (!file) return;
-            if (file.type === 'application/pdf') {
-                const reader = new FileReader(); reader.onload = (e) => loadPDF(e.target.result); reader.readAsArrayBuffer(file);
-            } else if (file.type.startsWith('image/')) {
+            const fileName = (file.name || '').toLowerCase();
+            const isPdf = file.type === 'application/pdf' || fileName.endsWith('.pdf');
+            const isImg = (file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(fileName);
+
+            if (isPdf) {
                 const reader = new FileReader();
-                reader.onload = (e) => { const img = new Image(); img.onload = () => applyTexture(img); img.src = e.target.result; };
+                reader.onload = (e) => {
+                    loadPDF(e.target.result).catch(err => console.error('Lỗi tải PDF sa bàn:', err));
+                };
+                reader.readAsArrayBuffer(file);
+            } else if (isImg) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => applyTexture(img);
+                    img.src = e.target.result;
+                };
                 reader.readAsDataURL(file);
             }
         }
 
-        document.getElementById('file-input').addEventListener('change', (e) => handleFile(e.target.files[0]));
-        window.addEventListener('dragover', (e) => e.preventDefault());
-        window.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]); });
+        const fileInputEl = document.getElementById('file-input');
+        fileInputEl.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+                e.target.value = '';
+            }
+        });
+
+        ['dragenter', 'dragover'].forEach(evtName => {
+            window.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+            }, false);
+        });
+
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        }, false);
 
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
@@ -3056,17 +3153,21 @@
             const step = 0.0045 / segLen;
             driveSegT += step;
 
-            const curPos = new THREE.Vector3().lerpVectors(seg.from, seg.to, Math.min(driveSegT, 1));
-            driveTargetRobot.position.x = curPos.x;
-            driveTargetRobot.position.z = curPos.z;
+            const targetGuidePos = new THREE.Vector3().lerpVectors(seg.from, seg.to, Math.min(driveSegT, 1));
 
-            // Hướng di chuyển theo Point Đầu xe (+Z) hoặc Point Sau xe (-Z)
             const dx = seg.to.x - seg.from.x;
             const dz = seg.to.z - seg.from.z;
             if (Math.hypot(dx, dz) > 1e-5) {
                 const moveAngle = Math.atan2(dx, dz);
-                driveTargetRobot.rotation.y = (robotHeadingMode === 'head') ? moveAngle : (moveAngle + Math.PI);
+                const headingAngle = driveTargetRobot.userData.headingAngle || 0;
+                driveTargetRobot.rotation.y = moveAngle - headingAngle;
             }
+
+            driveTargetRobot.updateMatrixWorld(true);
+            const cLocal = driveTargetRobot.userData.headingCenterLocal || new THREE.Vector3();
+            const cWorld = new THREE.Vector3(cLocal.x, 0, cLocal.z).applyMatrix4(driveTargetRobot.matrixWorld);
+            driveTargetRobot.position.x += (targetGuidePos.x - cWorld.x);
+            driveTargetRobot.position.z += (targetGuidePos.z - cWorld.z);
 
             snapToGround(driveTargetRobot);
             syncAttachmentsFor(driveTargetRobot);
@@ -3076,6 +3177,7 @@
                 driveSegIdx++;
                 if (driveSegIdx >= driveSegments.length) {
                     isRobotDriving = false;
+                    driveSegments = [];
                 }
             }
         }
@@ -3089,4 +3191,4 @@
         animate();
     </script>
 </body>
-</html>
+</html> 

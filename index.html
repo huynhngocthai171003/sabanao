@@ -3,319 +3,585 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Board Viewer</title>
+    <title>3D Board Viewer — Robotics Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg-app: #090d16;
+            --bg-panel: rgba(13, 18, 30, 0.86);
+            --bg-card: rgba(22, 30, 48, 0.68);
+            --bg-input: rgba(9, 13, 24, 0.85);
+            --border-subtle: rgba(148, 163, 184, 0.14);
+            --border-glow: rgba(56, 189, 248, 0.38);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-cyan: #38bdf8;
+            --accent-blue: #3b82f6;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            --shadow-panel: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             padding: 0;
             overflow: hidden;
-            background-color: #121214;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             user-select: none;
+            -webkit-font-smoothing: antialiased;
         }
+
         #canvas-container {
             width: 100vw;
             height: 100vh;
+            background: radial-gradient(circle at 50% 35%, #131c31 0%, #090d16 75%);
         }
 
+        /* Floating Drive Dock */
         #floating-drive-bar {
             position: absolute;
-            bottom: 20px;
+            bottom: 22px;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
             align-items: center;
-            gap: 10px;
-            background: rgba(20, 22, 28, 0.92);
-            padding: 10px 14px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
-            backdrop-filter: blur(8px);
+            gap: 8px;
+            background: rgba(13, 18, 30, 0.88);
+            padding: 7px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(56, 189, 248, 0.08);
+            backdrop-filter: blur(16px);
             z-index: 12;
         }
-        .btn-float-run {
-            background: #f59e0b;
-            color: #111827;
-            border: none;
-            padding: 8px 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 13px;
-            transition: 0.2s;
-            white-space: nowrap;
-        }
-        .btn-float-run:hover { background: #d97706; }
-        .btn-float-stop {
-            background: #ef4444;
-            color: #fff;
-            border: none;
-            padding: 8px 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 13px;
-            transition: 0.2s;
-            white-space: nowrap;
-        }
-        .btn-float-stop:hover { background: #dc2626; }
 
+        .drive-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 10px 0 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.04em;
+            border-right: 1px solid var(--border-subtle);
+        }
+
+        .drive-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-emerald);
+            box-shadow: 0 0 10px var(--accent-emerald);
+        }
+
+        .btn-float-run {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: #090d16;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 12.5px;
+            letter-spacing: 0.01em;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            white-space: nowrap;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+        }
+        .btn-float-run:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.06);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
+        }
+        .btn-float-run:active { transform: translateY(0); }
+
+        .btn-float-stop {
+            background: rgba(244, 63, 94, 0.16);
+            color: #fda4af;
+            border: 1px solid rgba(244, 63, 94, 0.38);
+            padding: 8px 15px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 12.5px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .btn-float-stop:hover {
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 6px 18px rgba(244, 63, 94, 0.4);
+        }
+
+        /* Main Sidebar Panel */
         #ui-panel {
             position: absolute;
-            top: 15px;
-            left: 15px;
-            width: 348px;
-            max-height: 92vh;
-            overflow-y: auto;
-            background: rgba(25, 26, 30, 0.92);
-            padding: 16px;
-            border-radius: 12px;
-            color: #f3f4f6;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(8px);
+            top: 14px;
+            left: 14px;
+            width: 376px;
+            max-height: calc(100vh - 28px);
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-panel);
+            border-radius: 16px;
+            color: var(--text-primary);
+            box-shadow: var(--shadow-panel);
+            backdrop-filter: blur(20px);
             z-index: 10;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: transform 0.3s ease, opacity 0.3s ease;
+            border: 1px solid var(--border-subtle);
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+            overflow: hidden;
         }
         #ui-panel.collapsed {
-            transform: translateX(-390px);
+            transform: translateX(-410px);
             opacity: 0;
             pointer-events: none;
         }
-        #ui-panel::-webkit-scrollbar { width: 6px; }
-        #ui-panel::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
 
         .panel-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 12px;
+            padding: 14px 16px 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            background: linear-gradient(180deg, rgba(56, 189, 248, 0.08) 0%, transparent 100%);
+            flex-shrink: 0;
         }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+            display: grid;
+            place-items: center;
+            font-size: 15px;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+        }
+
         .panel-header h3 {
             margin: 0;
+            font-family: 'Space Grotesk', sans-serif;
             font-size: 15px;
-            color: #60a5fa;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: #f8fafc;
         }
+
+        .panel-subtitle {
+            font-size: 10.5px;
+            color: var(--accent-cyan);
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
         .btn-toggle-close {
-            background: rgba(255, 255, 255, 0.1);
-            border: none;
-            color: #9ca3af;
-            padding: 4px 8px;
-            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 5px 10px;
+            border-radius: 8px;
             cursor: pointer;
             font-size: 11px;
+            font-weight: 600;
             transition: all 0.2s;
         }
-        .btn-toggle-close:hover { background: #ef4444; color: #fff; }
+        .btn-toggle-close:hover {
+            background: rgba(244, 63, 94, 0.2);
+            border-color: rgba(244, 63, 94, 0.4);
+            color: #fda4af;
+        }
+
+        /* Tab Switcher */
+        .panel-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(9, 13, 24, 0.45);
+            flex-shrink: 0;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            padding: 7px 6px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            text-align: center;
+        }
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .tab-btn.active {
+            background: rgba(56, 189, 248, 0.14);
+            border-color: rgba(56, 189, 248, 0.35);
+            color: #7dd3fc;
+            box-shadow: 0 2px 10px rgba(56, 189, 248, 0.12);
+        }
+
+        .panel-body {
+            padding: 12px 14px 16px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .panel-body::-webkit-scrollbar { width: 5px; }
+        .panel-body::-webkit-scrollbar-track { background: transparent; }
+        .panel-body::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 99px;
+        }
+        .panel-body::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
 
         #btn-open-panel {
             display: none;
             position: absolute;
-            top: 15px;
-            left: 15px;
-            background: rgba(37, 99, 235, 0.9);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 10px 14px;
-            border-radius: 10px;
+            top: 16px;
+            left: 16px;
+            background: rgba(13, 18, 30, 0.9);
+            color: #f8fafc;
+            border: 1px solid var(--border-glow);
+            padding: 10px 16px;
+            border-radius: 12px;
             cursor: pointer;
             font-size: 13px;
             font-weight: 600;
             z-index: 10;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(5px);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(12px);
+            transition: all 0.2s ease;
         }
-        #btn-open-panel:hover { background: #1d4ed8; }
+        #btn-open-panel:hover {
+            background: rgba(37, 99, 235, 0.9);
+            transform: translateY(-1px);
+        }
+
+        /* Cards & Sections */
+        .ui-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 11px 12px;
+            margin-bottom: 10px;
+            transition: border-color 0.2s ease;
+        }
+        .ui-card:hover {
+            border-color: rgba(148, 163, 184, 0.26);
+        }
+        .ui-card.hidden-by-tab {
+            display: none;
+        }
 
         .section-title {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            font-weight: 700;
+            margin: 0 0 9px 0;
+            color: #e2e8f0;
+            letter-spacing: 0.01em;
+        }
+
+        .badge-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: rgba(56, 189, 248, 0.14);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(56, 189, 248, 0.24);
+        }
+
+        .btn-upload {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.9) 0%, rgba(14, 165, 233, 0.9) 100%);
+            color: #fff;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
             font-size: 12.5px;
             font-weight: 600;
-            margin: 12px 0 6px 0;
-            padding-bottom: 3px;
-            border-bottom: 1px solid #374151;
-            color: #93c5fd;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3);
+            transition: all 0.2s ease;
         }
-        .btn-upload {
-            display: block;
-            text-align: center;
-            background: #2563eb;
-            color: #fff;
-            padding: 8px;
-            border-radius: 6px;
+        .btn-upload:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(14, 165, 233, 0.42);
+        }
+
+        .btn-file-mini {
+            background: var(--bg-input);
+            color: #e2e8f0;
+            border: 1px dashed rgba(56, 189, 248, 0.45);
+            padding: 6px 9px;
+            border-radius: 7px;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 11px;
             font-weight: 600;
-            margin-bottom: 8px;
+            transition: all 0.2s;
+            max-width: 118px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
-        .btn-upload:hover { background: #1d4ed8; }
+        .btn-file-mini:hover {
+            background: rgba(56, 189, 248, 0.12);
+            border-color: var(--accent-cyan);
+        }
+
         .btn-add {
-            background: #10b981;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
             color: #fff;
             border: none;
-            padding: 6px 11px;
-            border-radius: 5px;
+            padding: 6px 12px;
+            border-radius: 7px;
             cursor: pointer;
             font-weight: 600;
-            font-size: 12px;
-            transition: 0.2s;
+            font-size: 11.5px;
+            transition: all 0.18s ease;
             white-space: nowrap;
+            box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
         }
-        .btn-add:hover { background: #059669; }
+        .btn-add:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+
         .btn-save {
-            background: #0ea5e9;
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
             color: #fff;
-            border: none;
-            padding: 5px 10px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 11.5px;
-            transition: 0.2s;
-            white-space: nowrap;
-        }
-        .btn-save:hover { background: #0284c7; }
-        .btn-sub {
-            background: #334155;
-            color: #f8fafc;
-            border: 1px solid #475569;
-            padding: 5px 9px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 11.5px;
-            transition: 0.2s;
-            white-space: nowrap;
-        }
-        .btn-sub:hover { background: #475569; }
-        .btn-sub.active {
-            background: #2563eb;
-            border-color: #60a5fa;
-            color: #fff;
-        }
-        .btn-run {
-            background: #f59e0b;
-            color: #111827;
             border: none;
             padding: 6px 11px;
-            border-radius: 5px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 11.5px;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+            box-shadow: 0 3px 10px rgba(14, 165, 233, 0.28);
+        }
+        .btn-save:hover { filter: brightness(1.08); }
+
+        .btn-sub {
+            background: rgba(30, 41, 59, 0.85);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            padding: 6px 10px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 11.5px;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+            flex: 1;
+            text-align: center;
+        }
+        .btn-sub:hover {
+            background: rgba(51, 65, 85, 0.95);
+            border-color: rgba(148, 163, 184, 0.4);
+        }
+        .btn-sub.active {
+            background: rgba(37, 99, 235, 0.28);
+            border-color: var(--accent-cyan);
+            color: #7dd3fc;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+        }
+
+        .btn-clear {
+            width: 100%;
+            background: rgba(244, 63, 94, 0.14);
+            color: #fda4af;
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            padding: 9px 12px;
+            border-radius: 10px;
             cursor: pointer;
             font-weight: 700;
             font-size: 12px;
-            transition: 0.2s;
-            white-space: nowrap;
+            margin-top: 6px;
+            transition: all 0.2s ease;
         }
-        .btn-run:hover { background: #d97706; }
-        .btn-clear {
-            width: 100%;
-            background: #ef4444;
+        .btn-clear:hover {
+            background: linear-gradient(135deg, #f43f5e 0%, #dc2626 100%);
             color: #fff;
-            border: none;
-            padding: 8px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 12px;
-            margin-top: 15px;
+            border-color: transparent;
+            box-shadow: 0 6px 18px rgba(244, 63, 94, 0.35);
         }
-        .btn-clear:hover { background: #dc2626; }
+
         .control-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 5px;
+            gap: 6px;
             margin-bottom: 7px;
-            font-size: 12px;
+            font-size: 11.5px;
+            color: var(--text-secondary);
             flex-wrap: wrap;
         }
-        select, input[type="number"] {
-            background: #1f2937;
-            border: 1px solid #4b5563;
-            color: #fff;
-            padding: 4px 6px;
-            border-radius: 4px;
-            font-size: 12px;
-            outline: none;
-        }
-        input[type="number"] { width: 52px; }
-        .info-text {
-            font-size: 11px;
-            color: #9ca3af;
-            margin-top: 10px;
-            line-height: 1.4;
-            background: rgba(0, 0, 0, 0.25);
-            padding: 8px;
-            border-radius: 6px;
+        .control-row:last-child { margin-bottom: 0; }
+
+        .control-row label {
+            color: var(--text-secondary);
+            font-weight: 500;
         }
 
+        select, input[type="number"] {
+            background: var(--bg-input);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            color: var(--text-primary);
+            padding: 5px 7px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        select:focus, input[type="number"]:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+        }
+        input[type="number"] {
+            width: 50px;
+            font-family: 'JetBrains Mono', monospace;
+            text-align: center;
+        }
+
+        .status-pill {
+            display: inline-block;
+            width: 100%;
+            background: rgba(9, 13, 24, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            border-radius: 7px;
+            padding: 6px 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10.5px;
+            line-height: 1.4;
+        }
+
+        .info-text {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+            line-height: 1.55;
+            background: rgba(9, 13, 24, 0.55);
+            border: 1px solid var(--border-subtle);
+            padding: 10px 11px;
+            border-radius: 10px;
+        }
+        .info-text b { color: #e2e8f0; }
+
+        /* Top-Right Connect Banner */
         #connect-banner {
             display: none;
             position: absolute;
-            top: 15px;
-            right: 15px;
-            background: rgba(16, 185, 129, 0.94);
-            color: #06281e;
+            top: 16px;
+            right: 16px;
+            background: rgba(6, 78, 59, 0.92);
+            color: #ecfdf5;
             padding: 10px 14px;
-            border-radius: 10px;
+            border-radius: 12px;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
             z-index: 20;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(52, 211, 153, 0.5);
+            backdrop-filter: blur(12px);
         }
         #connect-banner button {
             margin-left: 10px;
-            background: #064e3b;
-            color: #ecfdf5;
-            border: none;
-            border-radius: 5px;
-            padding: 4px 8px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 6px;
+            padding: 4px 9px;
             font-size: 11px;
             font-weight: 600;
             cursor: pointer;
+            transition: background 0.15s;
         }
+        #connect-banner button:hover { background: rgba(255, 255, 255, 0.28); }
 
+        /* Gizmo Guide HUD */
         #gizmo-guide {
             display: none;
             position: absolute;
-            bottom: 75px;
-            right: 20px;
-            background: rgba(20, 20, 24, 0.9);
-            padding: 10px 14px;
-            border-radius: 8px;
-            border: 1px solid rgba(255,255,255,0.15);
-            color: #fff;
-            font-size: 12px;
+            bottom: 84px;
+            right: 18px;
+            background: rgba(13, 18, 30, 0.9);
+            padding: 12px 15px;
+            border-radius: 12px;
+            border: 1px solid var(--border-glow);
+            color: var(--text-primary);
+            font-size: 11.5px;
             z-index: 10;
-            backdrop-filter: blur(5px);
-            line-height: 1.6;
+            backdrop-filter: blur(14px);
+            line-height: 1.7;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
         }
 
+        /* Context Menu */
         #context-menu {
             display: none;
             position: absolute;
             z-index: 100;
-            background: #1f2937;
-            border: 1px solid #374151;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
-            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(16px);
+            border-radius: 11px;
             padding: 6px;
-            min-width: 225px;
+            min-width: 235px;
         }
         .menu-item {
-            padding: 8px 12px;
+            padding: 8px 11px;
             font-size: 12px;
-            color: #f3f4f6;
+            font-weight: 500;
+            color: var(--text-primary);
             cursor: pointer;
-            border-radius: 5px;
+            border-radius: 7px;
             display: flex;
             align-items: center;
-            gap: 8px;
-            transition: background 0.15s;
+            gap: 9px;
+            transition: background 0.14s, color 0.14s;
         }
-        .menu-item:hover { background: #374151; }
-        .menu-divider { height: 1px; background: #374151; margin: 4px 0; }
-        .menu-item.delete:hover { background: #ef4444; color: #fff; }
+        .menu-item:hover { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+        .menu-divider { height: 1px; background: var(--border-subtle); margin: 5px 4px; }
+        .menu-item.delete { color: #fda4af; }
+        .menu-item.delete:hover { background: rgba(244, 63, 94, 0.85); color: #fff; }
     </style>
     <!-- Three.js, OrbitControls & TransformControls -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -326,10 +592,11 @@
 </head>
 <body>
 
-    <button id="btn-open-panel" onclick="toggleUIPanel(true)">☰ Mở bảng khối</button>
+    <button id="btn-open-panel" onclick="toggleUIPanel(true)">☰ Mở bảng điều khiển</button>
 
     <!-- Cụm nút chạy xe / dừng xe nổi ở màn hình ngoài -->
     <div id="floating-drive-bar">
+        <div class="drive-badge"><span class="drive-dot"></span>DRIVE</div>
         <button class="btn-float-run" id="btn-float-run" onclick="runRobotAlongPath()">▶ Chạy xe</button>
         <button class="btn-float-stop" id="btn-float-stop" onclick="stopRobotDriving()">⏸ Dừng xe</button>
     </div>
@@ -341,323 +608,358 @@
 
     <div id="ui-panel">
         <div class="panel-header">
-            <h3>Sa Bàn & Khối 3D</h3>
+            <div class="brand-wrap">
+                <div class="brand-logo">🤖</div>
+                <div>
+                    <h3>3D Board Studio</h3>
+                    <div class="panel-subtitle">Sa bàn &amp; Mô phỏng Robot</div>
+                </div>
+            </div>
             <button class="btn-toggle-close" onclick="toggleUIPanel(false)">◀ Thu gọn</button>
         </div>
 
-        <label class="btn-upload">
-            📁 Tải Bảng Sa Bàn (PDF / Ảnh)
-            <input type="file" id="file-input" accept="application/pdf, image/*" style="display:none;">
-        </label>
-
-        <!-- Kích thước sa bàn tùy chỉnh (m, cm, mm) -->
-        <div class="section-title">Kích thước khung sa bàn</div>
-        <div class="control-row">
-            <label>Dài:</label>
-            <input type="number" id="board-w-input" value="2.4" step="any" min="0.01">
-            <label>Rộng:</label>
-            <input type="number" id="board-h-input" value="1.2" step="any" min="0.01">
-            <select id="board-unit" onchange="onBoardUnitChange()">
-                <option value="m" selected>m</option>
-                <option value="cm">cm</option>
-                <option value="mm">mm</option>
-            </select>
-        </div>
-        <div class="control-row">
-            <span id="board-size-preview" style="color:#9ca3af; font-size:11px;">Hiện tại: 2.40m x 1.20m</span>
-            <button class="btn-add" onclick="applyBoardSize()">Áp dụng</button>
+        <div class="panel-tabs">
+            <button class="tab-btn active" onclick="switchPanelTab('all', this)">⚡ Tất cả</button>
+            <button class="tab-btn" onclick="switchPanelTab('setup', this)">🗺️ Sa bàn &amp; Xe</button>
+            <button class="tab-btn" onclick="switchPanelTab('objects', this)">🧱 Khối 3D</button>
         </div>
 
-        <!-- Mẫu xe Nhóm A & Nhóm C Bắc Ninh 2026 (25x25cm) + Logo mặt trên bộ não -->
-        <div class="section-title">0. Mẫu xe Nhóm A & Nhóm C Bắc Ninh 2026 (25x25cm)</div>
-        <div class="control-row">
-            <label>Xe:</label>
-            <select id="robot-type-select">
-                <option value="beta" selected>Mẫu xe Nhóm A</option>
-                <option value="intell">Mẫu xe Nhóm C</option>
-            </select>
-        </div>
-        <div class="control-row">
-            <label>Logo:</label>
-            <select id="robot-logo-option" onchange="applyLogoToExistingRobots()">
-                <!-- <option value="robocon_bn" selected>Robocon Bắc Ninh</option>
-                <option value="vietrobot">VietRobot</option> -->
-                <option value="blank">Trống</option>
-            </select>
-            <button class="btn-add" onclick="spawnSelectedRobot()">Tạo Xe</button>
-        </div>
-        <div class="control-row">
-            <span id="intell-load-status" style="color:#9ca3af; font-size:11px;">Chưa nạp model</span>
-        </div>
+        <div class="panel-body">
+            <div class="ui-card" data-tab="setup">
+                <label class="btn-upload">
+                    📁 Tải Bảng Sa Bàn (PDF / Ảnh)
+                    <input type="file" id="file-input" accept="application/pdf, image/*" style="display:none;">
+                </label>
 
-        <!-- Tạo hướng xe bằng mũi tên trên đầu xe + Lưu hướng -->
-        <div class="control-row">
-            <button class="btn-sub" id="btn-pick-heading" onclick="toggleHeadingArrow()">🧭 Tạo hướng xe</button>
-            <button class="btn-save" id="btn-save-heading" onclick="saveCurrentHeading()">💾 Lưu hướng</button>
-        </div>
-        <div class="control-row">
-            <button class="btn-sub" id="btn-mark-path-mode" onclick="toggleMarkPathMode()">📍 Đánh dấu Point</button>
-            <button class="btn-sub" onclick="clearPathPoints()">✕ Xóa Point</button>
-        </div>
-        <div class="control-row">
-            <span id="path-status-text" style="color:#93c5fd; font-size:11px;">Hướng xe: 0° | Số point: 0</span>
-        </div>
+                <div class="section-title"><span class="badge-num">BOARD</span> Kích thước khung sa bàn</div>
+                <div class="control-row">
+                    <label>Dài:</label>
+                    <input type="number" id="board-w-input" value="2.4" step="any" min="0.01">
+                    <label>Rộng:</label>
+                    <input type="number" id="board-h-input" value="1.2" step="any" min="0.01">
+                    <select id="board-unit" onchange="onBoardUnitChange()">
+                        <option value="m" selected>m</option>
+                        <option value="cm">cm</option>
+                        <option value="mm">mm</option>
+                    </select>
+                </div>
+                <div class="control-row">
+                    <span id="board-size-preview" style="color:#94a3b8; font-size:11px;">Hiện tại: 2.40m x 1.20m</span>
+                    <button class="btn-add" onclick="applyBoardSize()">Áp dụng</button>
+                </div>
+            </div>
 
-        <!-- 1. Khối lập phương kích thước tùy chỉnh -->
-        <div class="section-title">1. Khối lập phương (Kích thước tùy chỉnh)</div>
-        <div class="control-row">
-            <label>D:</label>
-            <input type="number" id="cube-w" value="3" step="any" min="0.1">
-            <label>R:</label>
-            <input type="number" id="cube-d" value="3" step="any" min="0.1">
-            <label>C:</label>
-            <input type="number" id="cube-h" value="3" step="any" min="0.1">
-            <select id="cube-unit">
-                <option value="cm" selected>cm</option>
-                <option value="mm">mm</option>
-                <option value="m">m</option>
-            </select>
-        </div>
-        <div class="control-row">
-            <label>Màu:</label>
-            <select id="cube-color">
-                <option value="0x10b981">Xanh lá</option>
-                <option value="0x3b82f6">Xanh dương</option>
-                <option value="0xef4444">Đỏ</option>
-                <option value="0xfacc15">Vàng</option>
-                <option value="0xf97316">Cam</option>
-                <option value="0xa855f7">Tím</option>
-                <option value="0x111827">Đen</option>
-                <option value="0xf8fafc">Trắng</option>
-            </select>
-            <label>SL:</label>
-            <input type="number" id="cube-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnCubes()">Tạo</button>
-        </div>
+            <div class="ui-card" data-tab="setup">
+                <div class="section-title"><span class="badge-num">00</span> Tải Xe (.MTL + .OBJ) &amp; Dẫn đường</div>
+                <div class="control-row">
+                    <label class="btn-file-mini" id="label-mtl-file" title="Chọn file .mtl">
+                        📄 <span id="mtl-file-name">Chọn .MTL</span>
+                        <input type="file" id="mtl-file-input" accept=".mtl" style="display:none;">
+                    </label>
+                    <label class="btn-file-mini" id="label-obj-file" title="Chọn file .obj">
+                        📦 <span id="obj-file-name">Chọn .OBJ</span>
+                        <input type="file" id="obj-file-input" accept=".obj" style="display:none;">
+                    </label>
+                    <button class="btn-add" onclick="spawnUploadedRobot()">Tạo Xe</button>
+                </div>
+                <div class="control-row">
+                    <span id="robot-upload-status" class="status-pill" style="color:#94a3b8;">Chưa chọn file .OBJ / .MTL</span>
+                </div>
+                <div class="control-row">
+                    <button class="btn-sub" id="btn-pick-heading" onclick="toggleHeadingArrow()">🧭 Tạo hướng xe</button>
+                    <button class="btn-save" id="btn-save-heading" onclick="saveCurrentHeading()">💾 Lưu hướng</button>
+                </div>
+                <div class="control-row">
+                    <button class="btn-sub" id="btn-mark-path-mode" onclick="toggleMarkPathMode()">📍 Đánh dấu Point</button>
+                    <button class="btn-sub" onclick="clearPathPoints()">✕ Xóa Point</button>
+                </div>
+                <div class="control-row">
+                    <span id="path-status-text" class="status-pill" style="color:#7dd3fc;">Hướng xe: 0° | Số point: 0</span>
+                </div>
+            </div>
 
-        <!-- 2. Khối trụ -->
-        <div class="section-title">2. Khối trụ (Ø6cm x Cao 12cm)</div>
-        <div class="control-row">
-            <label>Màu:</label>
-            <select id="cyl-color">
-                <option value="0x10b981">Xanh lá</option>
-                <option value="0x3b82f6">Xanh dương</option>
-                <option value="0xef4444">Đỏ</option>
-                <option value="0xfacc15">Vàng</option>
-                <option value="0xf97316">Cam</option>
-                <option value="0xa855f7">Tím</option>
-                <option value="0x111827">Đen</option>
-                <option value="0xe2e8f0">Xám nhẹ</option>
-            </select>
-            <label>SL:</label>
-            <input type="number" id="cyl-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnCylinders()">Tạo</button>
-        </div>
+            <!-- 1. Khối lập phương kích thước tùy chỉnh -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">01</span> Khối lập phương (Tùy chỉnh)</div>
+                <div class="control-row">
+                    <label>D:</label>
+                    <input type="number" id="cube-w" value="3" step="any" min="0.1">
+                    <label>R:</label>
+                    <input type="number" id="cube-d" value="3" step="any" min="0.1">
+                    <label>C:</label>
+                    <input type="number" id="cube-h" value="3" step="any" min="0.1">
+                    <select id="cube-unit">
+                        <option value="cm" selected>cm</option>
+                        <option value="mm">mm</option>
+                        <option value="m">m</option>
+                    </select>
+                </div>
+                <div class="control-row">
+                    <label>Màu:</label>
+                    <select id="cube-color">
+                        <option value="0x10b981">Xanh lá</option>
+                        <option value="0x3b82f6">Xanh dương</option>
+                        <option value="0xef4444">Đỏ</option>
+                        <option value="0xfacc15">Vàng</option>
+                        <option value="0xf97316">Cam</option>
+                        <option value="0xa855f7">Tím</option>
+                        <option value="0x111827">Đen</option>
+                        <option value="0xf8fafc">Trắng</option>
+                    </select>
+                    <label>SL:</label>
+                    <input type="number" id="cube-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnCubes()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 3. Mã QR / Tag -->
-        <div class="section-title">3. Mã Tag (NO.1 -> NO.5)</div>
-        <div class="control-row">
-            <label>Loại:</label>
-            <select id="qr-id">
-                <option value="0">NO.1</option>
-                <option value="1">NO.2</option>
-                <option value="2">NO.3</option>
-                <option value="3">NO.4</option>
-                <option value="4">NO.5</option>
-            </select>
-            <label>SL:</label>
-            <input type="number" id="qr-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnQR()">Tạo</button>
-        </div>
+            <!-- 2. Khối trụ -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">02</span> Khối trụ (Ø6cm × Cao 12cm)</div>
+                <div class="control-row">
+                    <label>Màu:</label>
+                    <select id="cyl-color">
+                        <option value="0x10b981">Xanh lá</option>
+                        <option value="0x3b82f6">Xanh dương</option>
+                        <option value="0xef4444">Đỏ</option>
+                        <option value="0xfacc15">Vàng</option>
+                        <option value="0xf97316">Cam</option>
+                        <option value="0xa855f7">Tím</option>
+                        <option value="0x111827">Đen</option>
+                        <option value="0xe2e8f0">Xám nhẹ</option>
+                    </select>
+                    <label>SL:</label>
+                    <input type="number" id="cyl-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnCylinders()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 4. Khung khoét đáy -->
-        <div class="section-title">4. Khung khoét đáy (10x10x5 cm)</div>
-        <div class="control-row">
-            <span>Dày 1cm, lọt lòng 8cm, cao 5cm</span>
-            <label>SL:</label>
-            <input type="number" id="hollow-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnHollowBoxes()">Tạo</button>
-        </div>
+            <!-- 3. Mã QR / Tag -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">03</span> Mã Tag (NO.1 → NO.5)</div>
+                <div class="control-row">
+                    <label>Loại:</label>
+                    <select id="qr-id">
+                        <option value="0">NO.1</option>
+                        <option value="1">NO.2</option>
+                        <option value="2">NO.3</option>
+                        <option value="3">NO.4</option>
+                        <option value="4">NO.5</option>
+                    </select>
+                    <label>SL:</label>
+                    <input type="number" id="qr-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnQR()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 5. Khối hộp kín full mặt -->
-        <div class="section-title">5. Khối hộp kín full mặt (10x10x5 cm)</div>
-        <div class="control-row">
-            <span>Xám nhẹ full các mặt</span>
-            <label>SL:</label>
-            <input type="number" id="solid-box-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnFullBoxes()">Tạo</button>
-        </div>
+            <!-- 4. Khung khoét đáy -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">04</span> Khung khoét đáy (10×10×5 cm)</div>
+                <div class="control-row">
+                    <span>Dày 1cm, lọt lòng 8cm</span>
+                    <label>SL:</label>
+                    <input type="number" id="hollow-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnHollowBoxes()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 6. Thành cầu -->
-        <div class="section-title">6. Thành cầu (200x20mm, đế 10mm)</div>
-        <div class="control-row">
-            <span>Thành lan can có khe thoáng</span>
-            <label>SL:</label>
-            <input type="number" id="bridge-rail-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnBridgeRail()">Tạo</button>
-        </div>
+            <!-- 5. Khối hộp kín full mặt -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">05</span> Khối hộp kín (10×10×5 cm)</div>
+                <div class="control-row">
+                    <span>Xám nhẹ full các mặt</span>
+                    <label>SL:</label>
+                    <input type="number" id="solid-box-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnFullBoxes()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 7. Khung thành -->
-        <div class="section-title">7. Khung thành (15x10x7 cm)</div>
-        <div class="control-row">
-            <span>Khung + lưới ô vuông</span>
-            <label>SL:</label>
-            <input type="number" id="goal-frame-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnGoalFrame()">Tạo</button>
-        </div>
+            <!-- 6. Thành cầu -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">06</span> Thành cầu (200×20mm, đế 10mm)</div>
+                <div class="control-row">
+                    <span>Lan can có khe thoáng</span>
+                    <label>SL:</label>
+                    <input type="number" id="bridge-rail-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnBridgeRail()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 8. Bóng bàn -->
-        <div class="section-title">8. Bóng bàn (Ø40mm)</div>
-        <div class="control-row">
-            <label>Màu:</label>
-            <select id="pingpong-color">
-                <option value="0xf59e0b" selected>Vàng cam</option>
-                <option value="0xfacc15">Vàng</option>
-                <option value="0xef4444">Đỏ</option>
-                <option value="0x3b82f6">Xanh dương</option>
-                <option value="0x22c55e">Xanh lá</option>
-                <option value="0xe2e8f0">Xám nhẹ</option>
-            </select>
-            <label>SL:</label>
-            <input type="number" id="pingpong-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnPingPongBall()">Tạo</button>
-        </div>
+            <!-- 7. Khung thành -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">07</span> Khung thành (15×10×7 cm)</div>
+                <div class="control-row">
+                    <span>Khung + lưới ô vuông</span>
+                    <label>SL:</label>
+                    <input type="number" id="goal-frame-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnGoalFrame()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 9. Bảng chỉ dẫn / Biển giao thông (1 mặt vuông, nhiều màu) -->
-        <div class="section-title">9. Bảng chỉ dẫn / Biển giao thông (1 mặt vuông)</div>
-        <div class="control-row">
-            <label>Màu:</label>
-            <select id="square-sign-color">
-                <option value="0xef4444">Đỏ</option>
-                <option value="0x22c55e">Xanh lá</option>
-                <option value="0xfacc15">Vàng</option>
-                <option value="0x3b82f6">Xanh dương</option>
-                <option value="0xf97316">Cam</option>
-                <option value="0xa855f7">Tím</option>
-                <option value="0x06b6d4">Ngọc lam</option>
-                <option value="0xe2e8f0">Xám nhẹ</option>
-                <option value="0x111827">Đen</option>
-            </select>
-            <label>SL:</label>
-            <input type="number" id="square-sign-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnSquareSign()">Tạo</button>
-        </div>
+            <!-- 8. Bóng bàn -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">08</span> Bóng bàn (Ø40mm)</div>
+                <div class="control-row">
+                    <label>Màu:</label>
+                    <select id="pingpong-color">
+                        <option value="0xf59e0b" selected>Vàng cam</option>
+                        <option value="0xfacc15">Vàng</option>
+                        <option value="0xef4444">Đỏ</option>
+                        <option value="0x3b82f6">Xanh dương</option>
+                        <option value="0x22c55e">Xanh lá</option>
+                        <option value="0xe2e8f0">Xám nhẹ</option>
+                    </select>
+                    <label>SL:</label>
+                    <input type="number" id="pingpong-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnPingPongBall()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 10. Cột biểu tượng thành phố -->
-        <div class="section-title">10. Cột biểu tượng thành phố (Ø40mm, cao 100mm)</div>
-        <div class="control-row">
-            <label>Màu:</label>
-            <select id="city-flag-color">
-                <option value="0xdc2626" selected>Đỏ</option>
-                <option value="0x2563eb">Xanh dương</option>
-                <option value="0x16a34a">Xanh lá</option>
-                <option value="0xeab308">Vàng</option>
-                <option value="0xf97316">Cam</option>
-                <option value="0x9333ea">Tím</option>
-                <option value="0x0891b2">Ngọc lam</option>
-                <option value="0x1e293b">Đen</option>
-            </select>
-            <label>SL:</label>
-            <input type="number" id="city-flag-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnCityMonument()">Tạo</button>
-        </div>
+            <!-- 9. Bảng chỉ dẫn / Biển giao thông -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">09</span> Biển chỉ dẫn (1 mặt vuông)</div>
+                <div class="control-row">
+                    <label>Màu:</label>
+                    <select id="square-sign-color">
+                        <option value="0xef4444">Đỏ</option>
+                        <option value="0x22c55e">Xanh lá</option>
+                        <option value="0xfacc15">Vàng</option>
+                        <option value="0x3b82f6">Xanh dương</option>
+                        <option value="0xf97316">Cam</option>
+                        <option value="0xa855f7">Tím</option>
+                        <option value="0x06b6d4">Ngọc lam</option>
+                        <option value="0xe2e8f0">Xám nhẹ</option>
+                        <option value="0x111827">Đen</option>
+                    </select>
+                    <label>SL:</label>
+                    <input type="number" id="square-sign-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnSquareSign()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 11. Mã QR Code trụ đứng -->
-        <div class="section-title">11. Mã QR Code trụ đứng (100mm)</div>
-        <div class="control-row">
-            <label>Mã:</label>
-            <select id="qr-stand-id">
-                <option value="0">NO.1</option>
-                <option value="1">NO.2</option>
-                <option value="2">NO.3</option>
-                <option value="3">NO.4</option>
-                <option value="4">NO.5</option>
-            </select>
-            <label>Màu:</label>
-            <select id="qr-stand-color">
-                <option value="0xe2e8f0" selected>Xám nhẹ</option>
-                <option value="0x3b82f6">Xanh dương</option>
-                <option value="0x22c55e">Xanh lá</option>
-                <option value="0xef4444">Đỏ</option>
-                <option value="0xfacc15">Vàng</option>
-                <option value="0x1e293b">Đen</option>
-            </select>
-            <label>SL:</label>
-            <input type="number" id="qr-stand-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnQRStand()">Tạo</button>
-        </div>
+            <!-- 10. Cột biểu tượng thành phố -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">10</span> Cột biểu tượng (Ø40mm × 100mm)</div>
+                <div class="control-row">
+                    <label>Màu:</label>
+                    <select id="city-flag-color">
+                        <option value="0xdc2626" selected>Đỏ</option>
+                        <option value="0x2563eb">Xanh dương</option>
+                        <option value="0x16a34a">Xanh lá</option>
+                        <option value="0xeab308">Vàng</option>
+                        <option value="0xf97316">Cam</option>
+                        <option value="0x9333ea">Tím</option>
+                        <option value="0x0891b2">Ngọc lam</option>
+                        <option value="0x1e293b">Đen</option>
+                    </select>
+                    <label>SL:</label>
+                    <input type="number" id="city-flag-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnCityMonument()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 12. Đài nhạc nước -->
-        <div class="section-title">12. Đài nhạc nước (Ø40/30mm, cao 50mm)</div>
-        <div class="control-row">
-            <label>Màu:</label>
-            <select id="fountain-color">
-                <option value="0x2563eb" selected>Xanh dương</option>
-                <option value="0x06b6d4">Ngọc lam</option>
-                <option value="0xef4444">Đỏ</option>
-                <option value="0x22c55e">Xanh lá</option>
-                <option value="0xf59e0b">Vàng cam</option>
-                <option value="0xa855f7">Tím</option>
-                <option value="0x1e293b">Đen</option>
-            </select>
-            <label>SL:</label>
-            <input type="number" id="fountain-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnWaterFountain()">Tạo</button>
-        </div>
+            <!-- 11. Mã QR Code trụ đứng -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">11</span> Mã QR trụ đứng (100mm)</div>
+                <div class="control-row">
+                    <label>Mã:</label>
+                    <select id="qr-stand-id">
+                        <option value="0">NO.1</option>
+                        <option value="1">NO.2</option>
+                        <option value="2">NO.3</option>
+                        <option value="3">NO.4</option>
+                        <option value="4">NO.5</option>
+                    </select>
+                    <label>Màu:</label>
+                    <select id="qr-stand-color">
+                        <option value="0xe2e8f0" selected>Xám nhẹ</option>
+                        <option value="0x3b82f6">Xanh dương</option>
+                        <option value="0x22c55e">Xanh lá</option>
+                        <option value="0xef4444">Đỏ</option>
+                        <option value="0xfacc15">Vàng</option>
+                        <option value="0x1e293b">Đen</option>
+                    </select>
+                    <label>SL:</label>
+                    <input type="number" id="qr-stand-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnQRStand()">+ Tạo</button>
+                </div>
+            </div>
 
-        <!-- 13. Khối hình ảnh -->
-        <div class="section-title">13. Khối hình ảnh (Kích thước tùy chỉnh)</div>
-        <div class="control-row">
-            <label>D:</label>
-            <input type="number" id="img-cube-w" value="3" step="any" min="0.1">
-            <label>R:</label>
-            <input type="number" id="img-cube-d" value="3" step="any" min="0.1">
-            <label>C:</label>
-            <input type="number" id="img-cube-h" value="3" step="any" min="0.1">
-            <select id="img-cube-unit">
-                <option value="cm" selected>cm</option>
-                <option value="mm">mm</option>
-                <option value="m">m</option>
-            </select>
-        </div>
-        <div class="control-row">
-            <label>Hình:</label>
-            <select id="img-cube-type">
-                <option value="house">Ngôi nhà</option>
-                <option value="book">Quyển sách</option>
-                <option value="schoolbag">Cặp sách</option>
-                <option value="tree">Cây</option>
-                <option value="gear">Bánh răng</option>
-            </select>
-            <label>Màu:</label>
-            <select id="img-cube-color">
-                <option value="0x111827" selected>Đen</option>
-                <option value="0x2563eb">Xanh dương</option>
-                <option value="0xef4444">Đỏ</option>
-                <option value="0x16a34a">Xanh lá</option>
-                <option value="0xd97706">Vàng cam</option>
-                <option value="0x9333ea">Tím</option>
-            </select>
-            <label>SL:</label>
-            <input type="number" id="img-cube-qty" value="1" min="1" max="100">
-            <button class="btn-add" onclick="spawnImageCubes()">Tạo</button>
-        </div>
+            <!-- 12. Đài nhạc nước -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">12</span> Đài nhạc nước (Ø40/30 × 50mm)</div>
+                <div class="control-row">
+                    <label>Màu:</label>
+                    <select id="fountain-color">
+                        <option value="0x2563eb" selected>Xanh dương</option>
+                        <option value="0x06b6d4">Ngọc lam</option>
+                        <option value="0xef4444">Đỏ</option>
+                        <option value="0x22c55e">Xanh lá</option>
+                        <option value="0xf59e0b">Vàng cam</option>
+                        <option value="0xa855f7">Tím</option>
+                        <option value="0x1e293b">Đen</option>
+                    </select>
+                    <label>SL:</label>
+                    <input type="number" id="fountain-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnWaterFountain()">+ Tạo</button>
+                </div>
+            </div>
 
-        <button class="btn-clear" onclick="clearAllObjects()">🗑 Xóa tất cả khối</button>
+            <!-- 13. Khối hình ảnh -->
+            <div class="ui-card" data-tab="objects">
+                <div class="section-title"><span class="badge-num">13</span> Khối hình ảnh (Tùy chỉnh)</div>
+                <div class="control-row">
+                    <label>D:</label>
+                    <input type="number" id="img-cube-w" value="3" step="any" min="0.1">
+                    <label>R:</label>
+                    <input type="number" id="img-cube-d" value="3" step="any" min="0.1">
+                    <label>C:</label>
+                    <input type="number" id="img-cube-h" value="3" step="any" min="0.1">
+                    <select id="img-cube-unit">
+                        <option value="cm" selected>cm</option>
+                        <option value="mm">mm</option>
+                        <option value="m">m</option>
+                    </select>
+                </div>
+                <div class="control-row">
+                    <label>Hình:</label>
+                    <select id="img-cube-type">
+                        <option value="house">Ngôi nhà</option>
+                        <option value="book">Quyển sách</option>
+                        <option value="schoolbag">Cặp sách</option>
+                        <option value="tree">Cây</option>
+                        <option value="gear">Bánh răng</option>
+                    </select>
+                    <label>Màu:</label>
+                    <select id="img-cube-color">
+                        <option value="0x111827" selected>Đen</option>
+                        <option value="0x2563eb">Xanh dương</option>
+                        <option value="0xef4444">Đỏ</option>
+                        <option value="0x16a34a">Xanh lá</option>
+                        <option value="0xd97706">Vàng cam</option>
+                        <option value="0x9333ea">Tím</option>
+                    </select>
+                    <label>SL:</label>
+                    <input type="number" id="img-cube-qty" value="1" min="1" max="100">
+                    <button class="btn-add" onclick="spawnImageCubes()">+ Tạo</button>
+                </div>
+            </div>
 
-        <div class="info-text">
-- <b>Tạo hướng xe & Lưu hướng:</b> Chỉnh vòng/mũi tên trên đầu xe rồi bấm "Lưu hướng" để giữ cố định hướng.<br>
-- <b>Đánh dấu Point:</b> Click tự do các điểm (cua gấp đặt sát nhau), dùng nút "Chạy xe / Dừng xe" ở màn hình ngoài.<br>
-- <b>Chuột phải lên khối:</b> Tạo điểm kết nối dính xe / Xoay 90° / Gizmo 3D / Fix / Xóa
+            <button class="btn-clear" onclick="clearAllObjects()">🗑 Xóa tất cả khối trên sa bàn</button>
+
+            <div class="info-text">
+                • <b>Tải Xe (.MTL + .OBJ):</b> Chọn file .MTL và .OBJ rồi bấm <b>Tạo Xe</b>.<br>
+                • <b>Hướng xe &amp; Lưu hướng:</b> Chỉnh vòng/mũi tên trên đầu xe rồi bấm <b>Lưu hướng</b>.<br>
+                • <b>Chuột phải lên khối:</b> Xoay 3D, gắn dính vào xe, hoặc khóa chồng khối.
+            </div>
         </div>
     </div>
 
     <div id="gizmo-guide">
-        <b style="color:#60a5fa">Đang bật trục xoay 3D:</b><br>
-        <span style="color:#ef4444">🔴 Trục X (Đỏ):</span> Lật nghiêng trước / sau<br>
-        <span style="color:#10b981">🟢 Trục Y (Xanh lá):</span> Xoay tròn quanh bàn<br>
-        <span style="color:#3b82f6">🔵 Trục Z (Xanh dương):</span> Lật nghiêng trái / phải<br>
-        <i>* Kéo trực tiếp thân khối để di chuyển</i>
+        <b style="color:#38bdf8; display:block; margin-bottom:4px;">🎯 Đang bật trục xoay 3D</b>
+        <span style="color:#f87171">● Trục X (Đỏ):</span> Lật nghiêng trước / sau<br>
+        <span style="color:#34d399">● Trục Y (Xanh lá):</span> Xoay tròn quanh bàn<br>
+        <span style="color:#60a5fa">● Trục Z (Xanh dương):</span> Lật nghiêng trái / phải<br>
+        <i style="color:#94a3b8; font-size:11px;">* Kéo trực tiếp thân khối để di chuyển</i>
     </div>
 
     <div id="context-menu">
@@ -679,6 +981,18 @@
     <script>
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
 
+        function switchPanelTab(tabName, btnEl) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            document.querySelectorAll('#ui-panel .ui-card').forEach(card => {
+                if (tabName === 'all' || card.dataset.tab === tabName) {
+                    card.classList.remove('hidden-by-tab');
+                } else {
+                    card.classList.add('hidden-by-tab');
+                }
+            });
+        }
+
         const uiPanel = document.getElementById('ui-panel');
         const btnOpenPanel = document.getElementById('btn-open-panel');
         const connectBanner = document.getElementById('connect-banner');
@@ -689,8 +1003,14 @@
         let savedHeadingCenterLocal = null;
         let hasSavedHeading = false;
 
-        function setIntellStatus(msg) {
-            const el = document.getElementById('intell-load-status');
+        // Dữ liệu file .mtl và .obj do người dùng tải lên
+        const ROBOT_FOOTPRINT = 0.25;
+        let uploadedMtlText = '';
+        let uploadedObjBuffer = null;
+        let uploadedRobotTemplate = null;
+
+        function setRobotUploadStatus(msg) {
+            const el = document.getElementById('robot-upload-status');
             if (el) el.textContent = msg;
         }
 
@@ -699,8 +1019,10 @@
             let cur = null;
             for (const line of text.split(/\r?\n/)) {
                 const p = line.trim().split(/\s+/);
-                if (p[0] === 'newmtl') { cur = p[1]; mats[cur] = { r: 0.6, g: 0.6, b: 0.6 }; }
-                else if (p[0] === 'Kd' && cur) mats[cur] = { r: +p[1], g: +p[2], b: +p[3] };
+                if (p[0] === 'newmtl') { cur = p[1]; mats[cur] = { r: 0.65, g: 0.65, b: 0.65 }; }
+                else if (p[0] === 'Kd' && cur && p.length >= 4) {
+                    mats[cur] = { r: +p[1] || 0, g: +p[2] || 0, b: +p[3] || 0 };
+                }
             }
             return mats;
         }
@@ -739,10 +1061,12 @@
             }
             function readInt() {
                 skipSp();
+                let sign = 1;
+                if (u8[i] === 45) { sign = -1; i++; } else if (u8[i] === 43) i++;
                 let v = 0;
                 while (i < n && isDigit(u8[i])) { v = v * 10 + (u8[i] - 48); i++; }
                 skipTok();
-                return v;
+                return sign * v;
             }
             function getGroup(name) {
                 if (!groups.has(name)) groups.set(name, []);
@@ -759,18 +1083,23 @@
                 } else if (c === 102 && c2 === 32) {
                     i += 2;
                     const f = [];
+                    const totalVerts = verts.length / 3;
                     for (;;) {
                         skipSp();
                         if (i >= n || u8[i] === 10 || u8[i] === 13) break;
-                        f.push(readInt() - 1);
+                        const rawIdx = readInt();
+                        if (rawIdx !== 0) {
+                            const vIdx = rawIdx > 0 ? (rawIdx - 1) : (totalVerts + rawIdx);
+                            f.push(vIdx);
+                        }
                     }
                     for (let k = 1; k < f.length - 1; k++) curIdx.push(f[0], f[k], f[k + 1]);
                     skipLine();
-                } else if (c === 117 && u8[i + 1] === 115) {
+                } else if (c === 117 && u8[i + 1] === 115 && u8[i + 2] === 101 && u8[i + 3] === 109 && u8[i + 4] === 116 && u8[i + 5] === 108) {
                     i += 6; skipSp();
                     let s = '';
                     while (i < n && u8[i] > 32) s += String.fromCharCode(u8[i++]);
-                    curIdx = getGroup(s);
+                    curIdx = getGroup(s || 'default');
                     skipLine();
                 } else {
                     skipLine();
@@ -779,16 +1108,9 @@
             return { verts: new Float32Array(verts), groups };
         }
 
-        const INTELL_OBJ_URL = 'C_BN_2026.obj';
-        const INTELL_MTL_URL = 'C_BN_2026.mtl';
-        const INTELL_FOOTPRINT = 0.25;
-        const INTELL_FORWARD_YAW = -Math.PI / 2;
-        const INTELL_LOGO = { x: 24, y: 150.4, z: 10, size: 70 };
-
-        let intellTemplate = null;
-        let intellPendingSpawn = 0;
-
-        function buildIntellTemplate(parsed, mtlMap) {
+        function buildRobotTemplateFromFiles(objBuf, mtlText) {
+            const parsed = parseOBJBuffer(objBuf);
+            const mtlMap = mtlText ? parseMTL(mtlText) : {};
             const { verts, groups } = parsed;
 
             let minX = Infinity, minY = Infinity, minZ = Infinity;
@@ -799,11 +1121,12 @@
                 if (y < minY) minY = y; if (y > maxY) maxY = y;
                 if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
             }
-            const sizeX = maxX - minX, sizeY = maxY - minY, sizeZ = maxZ - minZ;
+            const sizeX = Math.max(1e-4, maxX - minX);
+            const sizeY = Math.max(1e-4, maxY - minY);
+            const sizeZ = Math.max(1e-4, maxZ - minZ);
             const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
 
             const posAttr = new THREE.BufferAttribute(verts, 3);
-
             const modelGroup = new THREE.Group();
             modelGroup.position.set(-cx, -minY, -cz);
 
@@ -815,7 +1138,7 @@
                 geo.computeBoundingBox();
                 geo.computeBoundingSphere();
 
-                const col = mtlMap[name] || { r: 0.6, g: 0.6, b: 0.6 };
+                const col = mtlMap[name] || { r: 0.72, g: 0.75, b: 0.8 };
                 const mat = new THREE.MeshStandardMaterial({
                     color: new THREE.Color(col.r, col.g, col.b),
                     roughness: 0.45,
@@ -830,74 +1153,70 @@
 
             const proxy = new THREE.Mesh(
                 new THREE.BoxGeometry(sizeX, sizeY, sizeZ),
-                new THREE.MeshBasicMaterial({ visible: false })
+                new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
             );
             proxy.position.set(cx, (minY + maxY) / 2, cz);
             proxy.userData.isProxy = true;
             modelGroup.add(proxy);
 
             const rotGroup = new THREE.Group();
-            rotGroup.rotation.y = INTELL_FORWARD_YAW;
-            rotGroup.scale.setScalar(INTELL_FOOTPRINT / Math.max(sizeX, sizeZ));
+            rotGroup.scale.setScalar(ROBOT_FOOTPRINT / Math.max(sizeX, sizeZ));
             rotGroup.add(modelGroup);
-
-            return rotGroup;
+            return { rotGroup, vertCount: verts.length / 3 };
         }
 
-        async function loadIntellFromBuffers(objBuf, mtlText) {
-            setIntellStatus('Đang xử lý mô hình Nhóm C...');
-            await new Promise(r => setTimeout(r, 30));
-            const parsed = parseOBJBuffer(objBuf);
-            const mtlMap = mtlText ? parseMTL(mtlText) : {};
-            intellTemplate = buildIntellTemplate(parsed, mtlMap);
-            setIntellStatus(`✔ Đã nạp xe Nhóm C (${(parsed.verts.length / 3).toLocaleString()} đỉnh)`);
-        }
+        document.getElementById('mtl-file-input').addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            document.getElementById('mtl-file-name').textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                uploadedMtlText = ev.target.result || '';
+                uploadedRobotTemplate = null;
+                setRobotUploadStatus(`Đã nạp .MTL: ${file.name}`);
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
 
-        async function tryAutoLoadIntell() {
-            try {
-                setIntellStatus(`Đang tải ${INTELL_OBJ_URL} ...`);
-                const [o, m] = await Promise.all([fetch(INTELL_OBJ_URL), fetch(INTELL_MTL_URL).catch(() => null)]);
-                if (!o.ok) throw new Error('no obj');
-                const objBuf = await o.arrayBuffer();
-                const mtlText = (m && m.ok) ? await m.text() : '';
-                await loadIntellFromBuffers(objBuf, mtlText);
-                return true;
-            } catch (e) {
-                setIntellStatus(`⚠ Không tải được ${INTELL_OBJ_URL}. Hãy chạy qua web server và đặt file cạnh file HTML.`);
-                return false;
+        document.getElementById('obj-file-input').addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            document.getElementById('obj-file-name').textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                uploadedObjBuffer = ev.target.result;
+                uploadedRobotTemplate = null;
+                setRobotUploadStatus(`Đã nạp .OBJ: ${file.name} — bấm Tạo Xe`);
+            };
+            reader.readAsArrayBuffer(file);
+            e.target.value = '';
+        });
+
+        function spawnUploadedRobot() {
+            if (!uploadedObjBuffer) {
+                setRobotUploadStatus('⚠ Vui lòng chọn file .OBJ trước khi tạo xe');
+                return;
             }
-        }
+            if (!uploadedRobotTemplate) {
+                const built = buildRobotTemplateFromFiles(uploadedObjBuffer, uploadedMtlText);
+                uploadedRobotTemplate = built.rotGroup;
+                setRobotUploadStatus(`✔ Sẵn sàng (${built.vertCount.toLocaleString()} đỉnh)`);
+            }
 
-        function createIntellRobotInstance() {
             const group = new THREE.Group();
-            const body = intellTemplate.clone(true);
+            const body = uploadedRobotTemplate.clone(true);
             group.add(body);
 
             body.traverse(o => {
                 if (o.isMesh && !o.userData.isProxy) o.raycast = function () {};
             });
 
-            const modelGroup = body.children[0];
-            const selectedLogoKey = document.getElementById('robot-logo-option').value;
-            const logoGeo = new THREE.PlaneGeometry(INTELL_LOGO.size, INTELL_LOGO.size);
-            logoGeo.rotateX(-Math.PI / 2);
-            const logoMat = new THREE.MeshBasicMaterial({
-                map: createRobotLogoTexture(selectedLogoKey),
-                transparent: true,
-                opacity: selectedLogoKey === 'blank' ? 0 : 1,
-                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
-            });
-            const logo = new THREE.Mesh(logoGeo, logoMat);
-            logo.position.set(INTELL_LOGO.x, INTELL_LOGO.y, INTELL_LOGO.z);
-            logo.raycast = function () {};
-            modelGroup.add(logo);
-            robotLogoDecalMeshes.push(logo);
-
             group.updateMatrixWorld(true);
             const size = new THREE.Vector3();
             new THREE.Box3().setFromObject(group).getSize(size);
 
-            group.position.set((Math.random() - 0.5) * 0.3, TOP_Y, -0.25);
+            group.position.set((Math.random() - 0.5) * 0.3, TOP_Y, 0);
             group.userData = {
                 sizeX: size.x, sizeY: size.y, sizeZ: size.z,
                 isFixedBase: false, helper: null
@@ -907,167 +1226,6 @@
             scene.add(group);
             draggableObjects.push(group);
             snapToGround(group);
-            return group;
-        }
-
-        async function spawnIntellRobot() {
-            if (!intellTemplate) {
-                const ok = await tryAutoLoadIntell();
-                if (!ok) { intellPendingSpawn++; return; }
-            }
-            createIntellRobotInstance();
-        }
-
-        const BETA_OBJ_URL = 'A_BN_2026.obj';
-        const BETA_MTL_URL = 'A_BN_2026.mtl';
-        const BETA_FOOTPRINT = 0.25;
-        const BETA_FORWARD_YAW = -Math.PI / 2;
-        const BETA_LOGO = { x: null, y: null, z: null, size: null };
-
-        let betaTemplate = null;
-        let betaLogoLocal = null;
-        let betaPendingSpawn = 0;
-
-        function buildBetaTemplate(parsed, mtlMap) {
-            const { verts, groups } = parsed;
-
-            let minX = Infinity, minY = Infinity, minZ = Infinity;
-            let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-            for (let k = 0; k < verts.length; k += 3) {
-                const x = verts[k], y = verts[k + 1], z = verts[k + 2];
-                if (x < minX) minX = x; if (x > maxX) maxX = x;
-                if (y < minY) minY = y; if (y > maxY) maxY = y;
-                if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
-            }
-            const sizeX = maxX - minX, sizeY = maxY - minY, sizeZ = maxZ - minZ;
-            const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
-
-            const posAttr = new THREE.BufferAttribute(verts, 3);
-            const modelGroup = new THREE.Group();
-            modelGroup.position.set(-cx, -minY, -cz);
-
-            const detailMeshes = [];
-            groups.forEach((indices, name) => {
-                if (!indices.length) return;
-                const geo = new THREE.BufferGeometry();
-                geo.setAttribute('position', posAttr);
-                geo.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
-                geo.computeBoundingBox();
-                geo.computeBoundingSphere();
-
-                const col = mtlMap[name] || { r: 0.6, g: 0.6, b: 0.6 };
-                const mat = new THREE.MeshStandardMaterial({
-                    color: new THREE.Color(col.r, col.g, col.b),
-                    roughness: 0.45, metalness: 0.05, flatShading: true
-                });
-                const mesh = new THREE.Mesh(geo, mat);
-                mesh.castShadow = true;
-                mesh.receiveShadow = true;
-                modelGroup.add(mesh);
-                detailMeshes.push(mesh);
-            });
-
-            const logoX = BETA_LOGO.x !== null ? BETA_LOGO.x : cx;
-            const logoZ = BETA_LOGO.z !== null ? BETA_LOGO.z : cz;
-            let logoY = BETA_LOGO.y;
-            if (logoY === null) {
-                const rc = new THREE.Raycaster(
-                    new THREE.Vector3(logoX, maxY + 10, logoZ),
-                    new THREE.Vector3(0, -1, 0)
-                );
-                const hits = rc.intersectObjects(detailMeshes, false);
-                logoY = hits.length ? hits[0].point.y + 0.4 : maxY + 0.4;
-            }
-            const logoSize = BETA_LOGO.size !== null ? BETA_LOGO.size : Math.min(sizeX, sizeZ) * 0.25;
-            betaLogoLocal = { x: logoX, y: logoY, z: logoZ, size: logoSize };
-
-            const proxy = new THREE.Mesh(
-                new THREE.BoxGeometry(sizeX, sizeY, sizeZ),
-                new THREE.MeshBasicMaterial({ visible: false })
-            );
-            proxy.position.set(cx, (minY + maxY) / 2, cz);
-            proxy.userData.isProxy = true;
-            modelGroup.add(proxy);
-
-            const rotGroup = new THREE.Group();
-            rotGroup.rotation.y = BETA_FORWARD_YAW;
-            rotGroup.scale.setScalar(BETA_FOOTPRINT / Math.max(sizeX, sizeZ));
-            rotGroup.add(modelGroup);
-            return rotGroup;
-        }
-
-        async function loadBetaFromBuffers(objBuf, mtlText) {
-            setIntellStatus('Đang xử lý mô hình Nhóm A...');
-            await new Promise(r => setTimeout(r, 30));
-            const parsed = parseOBJBuffer(objBuf);
-            const mtlMap = mtlText ? parseMTL(mtlText) : {};
-            betaTemplate = buildBetaTemplate(parsed, mtlMap);
-            setIntellStatus(`✔ Đã nạp xe Nhóm A (${(parsed.verts.length / 3).toLocaleString()} đỉnh)`);
-        }
-
-        async function tryAutoLoadBeta() {
-            try {
-                setIntellStatus(`Đang tải ${BETA_OBJ_URL} ...`);
-                const [o, m] = await Promise.all([fetch(BETA_OBJ_URL), fetch(BETA_MTL_URL).catch(() => null)]);
-                if (!o.ok) throw new Error('no obj');
-                const objBuf = await o.arrayBuffer();
-                const mtlText = (m && m.ok) ? await m.text() : '';
-                await loadBetaFromBuffers(objBuf, mtlText);
-                return true;
-            } catch (e) {
-                setIntellStatus(`⚠ Không tải được ${BETA_OBJ_URL}. Hãy chạy qua web server và đặt file cạnh file HTML.`);
-                return false;
-            }
-        }
-
-        function createBetaRobotInstance() {
-            const group = new THREE.Group();
-            const body = betaTemplate.clone(true);
-            group.add(body);
-
-            body.traverse(o => {
-                if (o.isMesh && !o.userData.isProxy) o.raycast = function () {};
-            });
-
-            const modelGroup = body.children[0];
-            const selectedLogoKey = document.getElementById('robot-logo-option').value;
-            const logoGeo = new THREE.PlaneGeometry(betaLogoLocal.size, betaLogoLocal.size);
-            logoGeo.rotateX(-Math.PI / 2);
-            const logoMat = new THREE.MeshBasicMaterial({
-                map: createRobotLogoTexture(selectedLogoKey),
-                transparent: true,
-                opacity: selectedLogoKey === 'blank' ? 0 : 1,
-                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
-            });
-            const logo = new THREE.Mesh(logoGeo, logoMat);
-            logo.position.set(betaLogoLocal.x, betaLogoLocal.y, betaLogoLocal.z);
-            logo.raycast = function () {};
-            modelGroup.add(logo);
-            robotLogoDecalMeshes.push(logo);
-
-            group.updateMatrixWorld(true);
-            const size = new THREE.Vector3();
-            new THREE.Box3().setFromObject(group).getSize(size);
-
-            group.position.set((Math.random() - 0.5) * 0.3, TOP_Y, 0.3);
-            group.userData = {
-                sizeX: size.x, sizeY: size.y, sizeZ: size.z,
-                isFixedBase: false, helper: null
-            };
-
-            registerRobotVehicle(group);
-            scene.add(group);
-            draggableObjects.push(group);
-            snapToGround(group);
-            return group;
-        }
-
-        async function spawnDetailedRobotBeta() {
-            if (!betaTemplate) {
-                const ok = await tryAutoLoadBeta();
-                if (!ok) { betaPendingSpawn++; return; }
-            }
-            createBetaRobotInstance();
         }
 
         function toggleUIPanel(isOpen) {
@@ -1088,7 +1246,7 @@
 
         // 2. Scene, Camera, Renderer
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x1a1a1a);
+        scene.background = new THREE.Color(0x0b0f19);
 
         const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.01, 200);
         camera.position.set(0, 2.2, 2.6);
@@ -1146,7 +1304,7 @@
         const pCtx = canvasPlaceholder.getContext('2d');
         pCtx.fillStyle = '#ffffff';
         pCtx.fillRect(0, 0, 2048, 1024);
-        pCtx.fillStyle = '#666666';
+        pCtx.fillStyle = '#64748b';
         pCtx.font = '54px Arial';
         pCtx.textAlign = 'center';
         pCtx.fillText('Chọn hoặc kéo thả file PDF / Ảnh vào đây', 1024, 512);
@@ -1242,7 +1400,6 @@
         // 6. Quản lý tương tác khối & Tính năng Ground Snap + Kết nối dính xe
         const draggableObjects = [];
         const robotVehicles = [];
-        const robotLogoDecalMeshes = [];
         const taskAttachments = [];
 
         const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP_Y);
@@ -1493,7 +1650,6 @@
                 `Hướng xe: ${deg}°${savedMark} | Số point: ${pathPoints.length}${extra}`;
         }
 
-        // Lưu hướng hiện tại của xe để không bị quay về trạng thái ban đầu
         function saveCurrentHeading() {
             const target = activeRobot || robotVehicles[robotVehicles.length - 1];
             if (!target) return;
@@ -1848,7 +2004,6 @@
             const target = activeRobot || robotVehicles[robotVehicles.length - 1];
             if (!target || pathPoints.length < 2) return;
 
-            // Nếu đang tạm dừng giữa lộ trình trên đúng xe này thì chạy tiếp
             if (driveTargetRobot === target && driveSegments.length > 0 && driveSegIdx < driveSegments.length) {
                 isRobotDriving = true;
                 isMarkingPath = false;
@@ -1929,258 +2084,6 @@
 
             obj.updateMatrixWorld(true);
             if (obj.userData.helper) obj.userData.helper.update();
-        }
-
-        function createRobotLogoTexture(optionKey) {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, 512, 512);
-
-            if (optionKey === 'blank') {
-                const tex = new THREE.CanvasTexture(canvas);
-                tex.colorSpace = THREE.SRGBColorSpace;
-                return tex;
-            }
-
-            if (optionKey === 'robocon_bn') {
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.arc(256, 256, 232, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.strokeStyle = '#cbd5e1';
-                ctx.lineWidth = 4;
-                ctx.stroke();
-
-                const gx = 198, gy = 178;
-                const outerR = 82, innerR = 64, rootR = 44;
-                const teeth = 10;
-                ctx.fillStyle = '#27272a';
-                ctx.beginPath();
-                for (let i = 0; i < teeth; i++) {
-                    const a0 = (i / teeth) * Math.PI * 2;
-                    const a1 = a0 + (Math.PI / teeth) * 0.42;
-                    const a2 = a0 + (Math.PI / teeth) * 0.56;
-                    const a3 = a0 + (Math.PI / teeth) * 0.96;
-
-                    ctx.moveTo(gx + Math.cos(a0) * innerR, gy + Math.sin(a0) * innerR);
-                    ctx.lineTo(gx + Math.cos(a1) * outerR, gy + Math.sin(a1) * outerR);
-                    ctx.lineTo(gx + Math.cos(a2) * outerR, gy + Math.sin(a2) * outerR);
-                    ctx.lineTo(gx + Math.cos(a3) * innerR, gy + Math.sin(a3) * innerR);
-                }
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.arc(gx, gy, rootR, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.strokeStyle = '#dc2626';
-                ctx.lineWidth = 11;
-                ctx.lineCap = 'round';
-                ctx.beginPath();
-                ctx.arc(gx + 6, gy + 4, 38, Math.PI * 0.72, Math.PI * 1.45);
-                ctx.stroke();
-
-                ctx.fillStyle = '#1d4ed8';
-                ctx.beginPath();
-                ctx.roundRect(190, 242, 92, 16, 6);
-                ctx.fill();
-
-                ctx.beginPath();
-                ctx.moveTo(205, 244);
-                ctx.quadraticCurveTo(200, 195, 232, 162);
-                ctx.lineTo(266, 178);
-                ctx.quadraticCurveTo(246, 208, 256, 244);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.beginPath();
-                ctx.arc(248, 172, 21, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.beginPath();
-                ctx.moveTo(256, 155);
-                ctx.lineTo(324, 126);
-                ctx.lineTo(332, 146);
-                ctx.lineTo(266, 178);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.beginPath();
-                ctx.moveTo(326, 134);
-                ctx.lineTo(364, 114);
-                ctx.lineTo(356, 135);
-                ctx.lineTo(365, 156);
-                ctx.lineTo(328, 141);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.fillStyle = '#18181b';
-                ctx.font = '900 66px "Arial Black", Arial, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('ROBOCON', 256, 314);
-
-                ctx.fillStyle = '#1d4ed8';
-                ctx.font = 'bold 48px Arial, sans-serif';
-                ctx.fillText('Bắc Ninh', 256, 368);
-            } else if (optionKey === 'vietrobot') {
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.arc(256, 256, 238, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.strokeStyle = '#6b7280';
-                ctx.lineWidth = 14;
-                ctx.stroke();
-
-                ctx.fillStyle = '#27272a';
-                ctx.beginPath();
-                ctx.moveTo(106, 86);
-                ctx.lineTo(142, 74);
-                ctx.lineTo(234, 266);
-                ctx.lineTo(198, 282);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.strokeStyle = '#0ea5e9';
-                ctx.lineWidth = 7;
-                ctx.beginPath();
-                ctx.moveTo(124, 96);
-                ctx.lineTo(214, 268);
-                ctx.stroke();
-
-                ctx.fillStyle = '#ffffff';
-                ctx.strokeStyle = '#0ea5e9';
-                ctx.lineWidth = 9;
-                ctx.beginPath();
-                ctx.arc(118, 84, 20, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.lineWidth = 6;
-                ctx.beginPath();
-                ctx.arc(216, 268, 9, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = '#0ea5e9';
-                ctx.beginPath();
-                ctx.moveTo(206, 98);
-                ctx.lineTo(298, 98);
-                ctx.lineTo(298, 134);
-                ctx.lineTo(240, 134);
-                ctx.lineTo(240, 284);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.strokeStyle = '#1e293b';
-                ctx.lineWidth = 6;
-                ctx.beginPath();
-                ctx.moveTo(280, 116);
-                ctx.lineTo(224, 116);
-                ctx.lineTo(224, 212);
-                ctx.stroke();
-
-                ctx.fillStyle = '#ffffff';
-                ctx.strokeStyle = '#1e293b';
-                ctx.lineWidth = 6;
-                ctx.beginPath();
-                ctx.arc(280, 116, 10, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.beginPath();
-                ctx.arc(224, 214, 10, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = '#27272a';
-                ctx.beginPath();
-                ctx.moveTo(304, 98);
-                ctx.lineTo(392, 98);
-                ctx.lineTo(392, 182);
-                ctx.lineTo(324, 182);
-                ctx.lineTo(394, 266);
-                ctx.lineTo(364, 288);
-                ctx.lineTo(286, 188);
-                ctx.lineTo(354, 156);
-                ctx.lineTo(354, 132);
-                ctx.lineTo(304, 132);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.strokeStyle = '#0ea5e9';
-                ctx.lineWidth = 7;
-                ctx.beginPath();
-                ctx.moveTo(368, 162);
-                ctx.lineTo(322, 182);
-                ctx.lineTo(378, 272);
-                ctx.stroke();
-
-                ctx.fillStyle = '#ffffff';
-                ctx.strokeStyle = '#0ea5e9';
-                ctx.lineWidth = 6;
-                ctx.beginPath();
-                ctx.arc(368, 162, 9, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.lineWidth = 9;
-                ctx.beginPath();
-                ctx.arc(384, 282, 20, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = '#0ea5e9';
-                ctx.fillRect(102, 304, 308, 6);
-
-                ctx.fillStyle = '#27272a';
-                ctx.fillRect(102, 318, 118, 56);
-
-                ctx.fillStyle = '#ffffff';
-                ctx.font = '900 44px "Arial Narrow", Arial, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('VIET', 161, 347);
-
-                ctx.fillStyle = '#27272a';
-                ctx.font = '900 46px "Arial Narrow", Arial, sans-serif';
-                ctx.fillText('ROBOT', 318, 347);
-
-                ctx.fillStyle = '#27272a';
-                ctx.font = '500 32px Arial, sans-serif';
-                ctx.fillText('education j.s.c', 256, 404);
-            }
-
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.colorSpace = THREE.SRGBColorSpace;
-            tex.anisotropy = 8;
-            return tex;
-        }
-
-        function applyLogoToExistingRobots() {
-            const optionKey = document.getElementById('robot-logo-option').value;
-            const newTex = createRobotLogoTexture(optionKey);
-            robotLogoDecalMeshes.forEach(decal => {
-                if (decal.material.map) decal.material.map.dispose();
-                decal.material.map = newTex;
-                decal.material.opacity = (optionKey === 'blank') ? 0 : 1;
-                decal.material.needsUpdate = true;
-            });
-        }
-
-        function spawnSelectedRobot() {
-            const rType = document.getElementById('robot-type-select').value;
-            if (rType === 'intell') {
-                spawnIntellRobot();
-            } else {
-                spawnDetailedRobotBeta();
-            }
         }
 
         const tagMatrices = [
@@ -2827,7 +2730,6 @@
             });
             draggableObjects.length = 0;
             robotVehicles.length = 0;
-            robotLogoDecalMeshes.length = 0;
             activeRobot = null;
             clearPathPoints();
             hideContextMenu();
@@ -2956,6 +2858,7 @@
                     } else {
                         const p = getPointerPos(e); mouse.x = p.x; mouse.y = p.y;
                         raycaster.setFromCamera(mouse, camera);
+                        dragPlane.constant = -TOP_Y;
                         if (!raycaster.ray.intersectPlane(dragPlane, planeIntersect)) return;
                         pendingRobotWorldAnchor = planeIntersect.clone();
                     }
@@ -2978,6 +2881,7 @@
                     } else {
                         const p = getPointerPos(e); mouse.x = p.x; mouse.y = p.y;
                         raycaster.setFromCamera(mouse, camera);
+                        dragPlane.constant = -TOP_Y;
                         if (!raycaster.ray.intersectPlane(dragPlane, planeIntersect)) return;
                         completeAttachment(planeIntersect.clone());
                     }
@@ -2987,6 +2891,7 @@
                 if (isMarkingPath) {
                     const p = getPointerPos(e); mouse.x = p.x; mouse.y = p.y;
                     raycaster.setFromCamera(mouse, camera);
+                    dragPlane.constant = -TOP_Y;
                     if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) {
                         addBoardPathPoint(planeIntersect);
                     }
@@ -3004,9 +2909,16 @@
                         }
                         updatePathStatusText();
                     }
-                    controls.enabled = false; selectedObject = target;
-                    if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) offset.copy(selectedObject.position).sub(planeIntersect);
-                } else if (transformControls.object) { transformControls.detach(); gizmoGuide.style.display = 'none'; }
+                    controls.enabled = false;
+                    selectedObject = target;
+                    dragPlane.constant = -TOP_Y;
+                    if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) {
+                        offset.copy(selectedObject.position).sub(planeIntersect);
+                    }
+                } else if (transformControls.object) {
+                    transformControls.detach();
+                    gizmoGuide.style.display = 'none';
+                }
             }
         });
 
@@ -3019,6 +2931,7 @@
             if (transformControls.dragging || !selectedObject) return;
             const p = getPointerPos(e); mouse.x = p.x; mouse.y = p.y;
             raycaster.setFromCamera(mouse, camera);
+            dragPlane.constant = -TOP_Y;
             if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) {
                 const targetPos = planeIntersect.add(offset);
                 const limitX = Math.max(0.01, BOARD_W / 2 - 0.05);
@@ -3049,8 +2962,8 @@
                 document.getElementById('menu-disconnect-task').style.display = (isTaskObj && hasLink) ? 'flex' : 'none';
                 document.getElementById('menu-connect-divider').style.display = isTaskObj ? 'block' : 'none';
 
-                contextMenu.style.left = `${Math.min(e.clientX + 5, window.innerWidth - 245)}px`;
-                contextMenu.style.top = `${Math.min(e.clientY + 5, window.innerHeight - 310)}px`;
+                contextMenu.style.left = `${Math.min(e.clientX + 5, window.innerWidth - 250)}px`;
+                contextMenu.style.top = `${Math.min(e.clientY + 5, window.innerHeight - 320)}px`;
                 contextMenu.style.display = 'block';
             } else { hideContextMenu(); }
         });
@@ -3191,4 +3104,4 @@
         animate();
     </script>
 </body>
-</html> 
+</html>

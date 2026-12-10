@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Arena & Mission Objects Viewer - 4.5m x 3.0m</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #121214;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Bảng điều khiển */
+        #ui-panel {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            width: 330px;
+            max-height: 92vh;
+            overflow-y: auto;
+            background: rgba(25, 26, 30, 0.94);
+            padding: 16px;
+            border-radius: 12px;
+            color: #f3f4f6;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            z-index: 10;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        #ui-panel.collapsed {
+            transform: translateX(-380px);
+            opacity: 0;
+            pointer-events: none;
+        }
+        #ui-panel::-webkit-scrollbar { width: 6px; }
+        #ui-panel::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .panel-header h3 {
+            margin: 0;
+            font-size: 15px;
+            color: #60a5fa;
+        }
+        .btn-toggle-close {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #9ca3af;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s;
+        }
+        .btn-toggle-close:hover {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        #btn-open-panel {
+            display: none;
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(37, 99, 235, 0.9);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 10;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            transition: transform 0.2s, background 0.2s;
+        }
+        #btn-open-panel:hover {
+            background: #1d4ed8;
+            transform: scale(1.05);
+        }
+
+        .section-title {
+            font-size: 12.5px;
+            font-weight: 600;
+            margin: 12px 0 6px 0;
+            padding-bottom: 3px;
+            border-bottom: 1px solid #374151;
+            color: #93c5fd;
+        }
+        .btn-upload {
+            display: block;
+            text-align: center;
+            background: #2563eb;
+            color: #fff;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .btn-upload:hover { background: #1d4ed8; }
+        .btn-add {
+            background: #10b981;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: 0.2s;
+        }
+        .btn-add:hover { background: #059669; }
+        .btn-clear {
+            width: 100%;
+            background: #ef4444;
+            color: #fff;
+            border: none;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+            margin-top: 15px;
+        }
+        .btn-clear:hover { background: #dc2626; }
+        .control-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        select, input[type="number"] {
+            background: #1f2937;
+            border: 1px solid #4b5563;
+            color: #fff;
+            padding: 4px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            outline: none;
+        }
+        input[type="number"] { width: 48px; }
+        .info-text {
+            font-size: 11px;
+            color: #9ca3af;
+            margin-top: 10px;
+            line-height: 1.4;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        #gizmo-guide {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(20, 20, 24, 0.9);
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #fff;
+            font-size: 12px;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+            line-height: 1.6;
+        }
+
+        #context-menu {
+            display: none;
+            position: absolute;
+            z-index: 100;
+            background: #1f2937;
+            border: 1px solid #374151;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+            border-radius: 8px;
+            padding: 6px;
+            min-width: 210px;
+        }
+        .menu-item {
+            padding: 8px 12px;
+            font-size: 12px;
+            color: #f3f4f6;
+            cursor: pointer;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.15s;
+        }
+        .menu-item:hover { background: #374151; }
+        .menu-divider { height: 1px; background: #374151; margin: 4px 0; }
+        .menu-item.delete:hover { background: #ef4444; color: #fff; }
+    </style>
+    <!-- Three.js, OrbitControls & TransformControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+</head>
+<body>
+
+    <button id="btn-open-panel" onclick="toggleUIPanel(true)">☰ Mở bảng khối</button>
+
+    <div id="ui-panel">
+        <div class="panel-header">
+            <h3>Sa Bàn & Khối Thi Đấu</h3>
+            <button class="btn-toggle-close" onclick="toggleUIPanel(false)">◀ Thu gọn</button>
+        </div>
+
+        <label class="btn-upload">
+            📁 Tải Bảng Sa Bàn (PDF / Ảnh)[cite: 2]
+            <input type="file" id="file-input" accept="application/pdf, image/*" style="display:none;">
+        </label>
+
+        <!-- 1. Khối vật liệu xây dựng (Nhiệm vụ 1) -->
+        <div class="section-title">1. Khối Vật Liệu Xây Dựng (5x5x5 cm)</div>
+        <div class="control-row">
+            <label>Loại:</label>
+            <select id="mat-type">
+                <option value="wood">🔴 Gỗ & Dụng cụ</option>
+                <option value="stone">🟢 Đá sỏi</option>
+                <option value="steel">🔵 Dầm thép I</option>
+                <option value="cement">🟡 Xe đẩy xi măng</option>
+                <option value="all">📦 Cả 4 khối trên</option>
+            </select>
+            <button class="btn-add" onclick="spawnMaterials()">Tạo</button>
+        </div>
+
+        <!-- 2. Khối đạn lập phương vát góc (Nhiệm vụ 2) -->
+        <div class="section-title">2. Khối Đạn Vát Góc (2x2x2 cm)</div>
+        <div class="control-row">
+            <label>Đội:</label>
+            <select id="ammo-team">
+                <option value="blue">🔵 Đội Xanh</option>
+                <option value="red">🔴 Đội Đỏ</option>
+            </select>
+            <label>SL:</label>
+            <input type="number" id="ammo-qty" value="40" min="1" max="40">
+            <button class="btn-add" onclick="spawnAmmo()">Tạo</button>
+        </div>
+
+        <!-- 3. Khung 12 quả Kegel (Ky) -->
+        <div class="section-title">3. Khung 12 Quả Ky (800 x 600 mm)</div>
+        <div class="control-row">
+            <span style="color:#aaa;">Kệ 3 tầng x 4 cột</span>
+            <label>SL:</label>
+            <input type="number" id="kegel-qty" value="1" min="1" max="4">
+            <button class="btn-add" onclick="spawnKegelRacks()">Tạo</button>
+        </div>
+
+        <!-- 4. Mô hình Robot (40x40 cm) -->
+        <div class="section-title">4. Robot Xuất Phát (40x40 cm)</div>
+        <div class="control-row">
+            <label>Loại:</label>
+            <select id="bot-type">
+                <option value="blue_auto">🔵 Tự động (Xanh)</option>
+                <option value="blue_manual">🔵 Điều khiển (Xanh)</option>
+                <option value="red_auto">🔴 Tự động (Đỏ)</option>
+                <option value="red_manual">🔴 Điều khiển (Đỏ)</option>
+            </select>
+            <button class="btn-add" onclick="spawnRobot()">Tạo</button>
+        </div>
+
+        <button class="btn-clear" onclick="clearAllObjects()">🗑 Xóa tất cả khối</button>
+
+        <div class="info-text">
+            • <b>Sa bàn:</b> 4.5m x 3.0m (4500 x 3000 mm)<br>
+            • <b>Chuột trái:</b> Xoay 360° (kéo khối để di chuyển)<br>
+            • <b>Chuột phải lên khối:</b> Menu Xoay 90° / Trục Gizmo 3D / Fix / Xóa<br>
+            • <b>Cuộn chuột:</b> Phóng to / Thu nhỏ
+        </div>
+    </div>
+
+    <div id="gizmo-guide">
+        <b style="color:#60a5fa">Đang bật trục xoay 3D:</b><br>
+        <span style="color:#ef4444">🔴 Trục X (Đỏ):</span> Lật nghiêng trước / sau<br>
+        <span style="color:#10b981">🟢 Trục Y (Xanh lá):</span> Xoay tròn quanh bàn<br>
+        <span style="color:#3b82f6">🔵 Trục Z (Xanh dương):</span> Lật nghiêng trái / phải<br>
+        <i>* Kéo trực tiếp thân khối để di chuyển</i>
+    </div>
+
+    <!-- Menu ngữ cảnh Chuột Phải -->
+    <div id="context-menu">
+        <div class="menu-item" onclick="rotateSelectedY(90)">🔄 <span>Xoay ngang 90° (Mặt bàn)</span></div>
+        <div class="menu-item" onclick="rotateSelectedX(90)">⤴️ <span>Lật đứng 90° (Trước/Sau)</span></div>
+        <div class="menu-item" id="menu-gizmo" onclick="toggleRotateGizmo()">🎯 <span>Hiện trục xoay 3D (X-Y-Z)</span></div>
+        <div class="menu-item" onclick="resetRotationSelected()">⏮ <span>Hướng mặc định (0°)</span></div>
+        <div class="menu-divider"></div>
+        <div class="menu-item" id="menu-fix" onclick="toggleFixSelected()">📌 <span>Fix (Chồng khối lên)</span></div>
+        <div class="menu-divider"></div>
+        <div class="menu-item delete" onclick="deleteSelectedObject()">🗑 <span>Xóa khối này</span></div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+        // 0. Đóng/Mở Panel
+        const uiPanel = document.getElementById('ui-panel');
+        const btnOpenPanel = document.getElementById('btn-open-panel');
+
+        function toggleUIPanel(isOpen) {
+            if (isOpen) {
+                uiPanel.classList.remove('collapsed');
+                btnOpenPanel.style.display = 'none';
+            } else {
+                uiPanel.classList.add('collapsed');
+                btnOpenPanel.style.display = 'block';
+            }
+        }
+
+        // 1. Kích thước Sa bàn thi đấu chuẩn: 4.5m x 3.0m
+        const BOARD_W = 4.5;
+        const BOARD_H = 3.0;
+        const BOARD_THICK = 0.025;
+        const TOP_Y = BOARD_THICK / 2;
+
+        // 2. Scene, Camera, Renderer
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x121214);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 100);
+        camera.position.set(0, 4.5, 4.2);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // 3. OrbitControls & TransformControls
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.target.set(0, 0, 0);
+
+        const transformControls = new THREE.TransformControls(camera, renderer.domElement);
+        transformControls.setMode('rotate');
+        transformControls.setSpace('local');
+        transformControls.size = 0.95;
+        scene.add(transformControls);
+
+        transformControls.addEventListener('dragging-changed', function (event) {
+            controls.enabled = !event.value;
+        });
+
+        transformControls.addEventListener('objectChange', function () {
+            if (transformControls.object) snapToGround(transformControls.object);
+        });
+
+        // 4. Ánh sáng
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+        dirLight.position.set(5, 8, 5);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        scene.add(dirLight);
+
+        const dirLightBack = new THREE.DirectionalLight(0xffffff, 0.3);
+        dirLightBack.position.set(-5, 5, -5);
+        scene.add(dirLightBack);
+
+        // 5. Mặt sàn Sa bàn
+        const boardGeometry = new THREE.BoxGeometry(BOARD_W, BOARD_THICK, BOARD_H);
+        const boardSideMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+        const boardBottomMat = new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.9 });
+
+        const canvasPlaceholder = document.createElement('canvas');
+        canvasPlaceholder.width = 2048;
+        canvasPlaceholder.height = 1365;
+        const pCtx = canvasPlaceholder.getContext('2d');
+        pCtx.fillStyle = '#ffffff';
+        pCtx.fillRect(0, 0, 2048, 1365);
+        pCtx.fillStyle = '#666666';
+        pCtx.font = '54px Arial';
+        pCtx.textAlign = 'center';
+        pCtx.fillText('Tải file sa bàn 4.5m x 3.0m (PDF / Ảnh) vào đây', 1024, 680);
+
+        const boardTopTexture = new THREE.CanvasTexture(canvasPlaceholder);
+        boardTopTexture.colorSpace = THREE.SRGBColorSpace;
+        const boardTopMat = new THREE.MeshBasicMaterial({ map: boardTopTexture });
+
+        const boardMaterials = [
+            boardSideMat, boardSideMat,
+            boardTopMat,
+            boardBottomMat,
+            boardSideMat, boardSideMat
+        ];
+
+        const boardMesh = new THREE.Mesh(boardGeometry, boardMaterials);
+        boardMesh.receiveShadow = true;
+        scene.add(boardMesh);
+
+        // 6. Quản lý kéo thả & Bám mặt phẳng
+        const draggableObjects = [];
+        const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP_Y);
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        let selectedObject = null;
+        let contextTargetObject = null;
+        const planeIntersect = new THREE.Vector3();
+        const offset = new THREE.Vector3();
+
+        const contextMenu = document.getElementById('context-menu');
+        const gizmoGuide = document.getElementById('gizmo-guide');
+
+        function hideContextMenu() { contextMenu.style.display = 'none'; }
+
+        function snapToGround(obj) {
+            if (!obj) return;
+            obj.updateMatrixWorld(true);
+            const bbox = new THREE.Box3().setFromObject(obj);
+
+            let baseGroundY = TOP_Y;
+            const curX = obj.position.x;
+            const curZ = obj.position.z;
+
+            for (let other of draggableObjects) {
+                if (other !== obj && other.userData.isFixedBase) {
+                    const dx = Math.abs(curX - other.position.x);
+                    const dz = Math.abs(curZ - other.position.z);
+                    const halfW = (other.userData.sizeX || 0.1) / 2;
+                    const halfD = (other.userData.sizeZ || 0.1) / 2;
+
+                    if (dx < halfW && dz < halfD) {
+                        other.updateMatrixWorld(true);
+                        const otherBbox = new THREE.Box3().setFromObject(other);
+                        if (otherBbox.max.y > baseGroundY) baseGroundY = otherBbox.max.y;
+                    }
+                }
+            }
+
+            const currentMinY = bbox.min.y;
+            const diffY = baseGroundY - currentMinY;
+            obj.position.y += diffY;
+
+            obj.updateMatrixWorld(true);
+            if (obj.userData.helper) obj.userData.helper.update();
+        }
+
+        // 7. Tạo Texture vẽ chi tiết 4 hình ảnh vật liệu (Không có text, chuẩn theo Hình 3)
+        function createMaterialTexture(type) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Viền mỏng
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(4, 4, 504, 504);
+
+            if (type === 'wood') {
+                // Gỗ & dụng cụ (Búa, cưa, thước cuộn, thanh gỗ)
+                // Các thanh gỗ
+                ctx.fillStyle = '#d97706';
+                ctx.fillRect(100, 260, 240, 40);
+                ctx.fillStyle = '#b45309';
+                ctx.fillRect(80, 290, 280, 45);
+                ctx.fillStyle = '#92400e';
+                ctx.fillRect(60, 325, 320, 50);
+
+                // Cưa tay
+                ctx.fillStyle = '#9ca3af';
+                ctx.beginPath();
+                ctx.moveTo(180, 360);
+                ctx.lineTo(440, 320);
+                ctx.lineTo(430, 290);
+                ctx.lineTo(180, 320);
+                ctx.closePath();
+                ctx.fill();
+                // Tay cầm cưa
+                ctx.fillStyle = '#1e3a8a';
+                ctx.fillRect(400, 280, 55, 65);
+
+                // Cây Búa thẳng đứng
+                ctx.fillStyle = '#dc2626'; // cán đỏ
+                ctx.fillRect(230, 160, 28, 200);
+                ctx.fillStyle = '#374151'; // đầu búa kim loại
+                ctx.fillRect(190, 120, 110, 45);
+                ctx.fillStyle = '#111827';
+                ctx.fillRect(205, 125, 75, 35);
+
+                // Thước cuộn vàng
+                ctx.fillStyle = '#eab308';
+                ctx.beginPath();
+                ctx.arc(140, 340, 32, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#111827';
+                ctx.fillRect(130, 330, 20, 20);
+
+            } else if (type === 'stone') {
+                // Đống đá sỏi nhiều góc cạnh
+                const rocks = [
+                    {x: 256, y: 220, r: 85, c: '#6b7280'},
+                    {x: 180, y: 270, r: 75, c: '#4b5563'},
+                    {x: 330, y: 280, r: 80, c: '#9ca3af'},
+                    {x: 130, y: 350, r: 70, c: '#374151'},
+                    {x: 230, y: 360, r: 90, c: '#6b7280'},
+                    {x: 340, y: 360, r: 85, c: '#4b5563'},
+                    {x: 256, y: 290, r: 70, c: '#d1d5db'}
+                ];
+                rocks.forEach(rk => {
+                    ctx.fillStyle = rk.c;
+                    ctx.beginPath();
+                    for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+                        const offset = (Math.sin(a * 3) + 1) * 10;
+                        const px = rk.x + (rk.r + offset) * Math.cos(a);
+                        const py = rk.y + (rk.r + offset) * Math.sin(a) * 0.75;
+                        if (a === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.strokeStyle = '#1f2937';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                });
+
+            } else if (type === 'steel') {
+                // Chồng dầm thép chữ I xếp tầng
+                function drawIBeam(x, y, w, h) {
+                    ctx.fillStyle = '#4b5563';
+                    // Bản đáy & đỉnh
+                    ctx.fillRect(x, y, w, 16);
+                    ctx.fillRect(x, y + h - 16, w, 16);
+                    // Thân đứng
+                    ctx.fillStyle = '#1f2937';
+                    ctx.fillRect(x + w * 0.35, y + 16, w * 0.3, h - 32);
+                    // Đường nổi bóng 3D
+                    ctx.fillStyle = '#9ca3af';
+                    ctx.fillRect(x, y, w, 4);
+                    ctx.fillRect(x, y + h - 16, w, 4);
+                }
+
+                // Tầng 3 (trên cùng)
+                drawIBeam(166, 150, 180, 65);
+                // Tầng 2
+                drawIBeam(126, 225, 260, 65);
+                // Tầng 1 (đáy)
+                drawIBeam(86, 300, 340, 75);
+
+            } else if (type === 'cement') {
+                // Xe đẩy chở 4 bao xi măng xếp chồng + 1 bao đứng
+                // Các bao xi măng xếp chồng bên trái
+                for (let i = 0; i < 4; i++) {
+                    const by = 340 - i * 45;
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.roundRect(80, by, 180, 42, [12]);
+                    ctx.fill();
+                    ctx.strokeStyle = '#ca8a04';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    // Dải đỏ thương hiệu CEMENT
+                    ctx.fillStyle = '#dc2626';
+                    ctx.fillRect(110, by + 12, 120, 16);
+                }
+
+                // Khung xe đẩy màu cam
+                ctx.strokeStyle = '#ea580c';
+                ctx.lineWidth = 10;
+                ctx.beginPath();
+                ctx.moveTo(270, 400);
+                ctx.lineTo(390, 200);
+                ctx.lineTo(410, 150);
+                ctx.stroke();
+
+                // Bao xi măng tựa đứng vào xe
+                ctx.save();
+                ctx.translate(340, 260);
+                ctx.rotate(-0.35);
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.roundRect(-45, -90, 100, 180, [15]);
+                ctx.fill();
+                ctx.strokeStyle = '#ca8a04';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(-25, -30, 65, 45);
+                ctx.restore();
+
+                // Bánh xe đẩy
+                ctx.fillStyle = '#111827';
+                ctx.beginPath();
+                ctx.arc(310, 410, 24, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.arc(310, 410, 12, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = 8;
+            return tex;
+        }
+
+        const materialTextures = {
+            wood: createMaterialTexture('wood'),
+            stone: createMaterialTexture('stone'),
+            steel: createMaterialTexture('steel'),
+            cement: createMaterialTexture('cement')
+        };
+
+        function getRandomOffset() {
+            return {
+                x: (Math.random() - 0.5) * (BOARD_W - 0.4),
+                z: (Math.random() - 0.5) * (BOARD_H - 0.4)
+            };
+        }
+
+        function registerObject(mesh, sizeX, sizeY, sizeZ) {
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            const pos = getRandomOffset();
+            mesh.position.set(pos.x, TOP_Y + sizeY / 2, pos.z);
+            
+            mesh.userData = {
+                sizeX: sizeX,
+                sizeY: sizeY,
+                sizeZ: sizeZ,
+                isFixedBase: false,
+                helper: null
+            };
+
+            scene.add(mesh);
+            draggableObjects.push(mesh);
+            snapToGround(mesh);
+        }
+
+        // 8. TẠO CÁC VẬT THỂ THEO LUẬT THI ĐẤU
+        function createSingleMaterialCube(type) {
+            const geo = new THREE.BoxGeometry(0.05, 0.05, 0.05);
+            let color = 0xffffff;
+            if (type === 'wood') color = 0xef4444;       // Đỏ
+            else if (type === 'stone') color = 0x10b981;  // Xanh lá
+            else if (type === 'steel') color = 0x1d4ed8;  // Xanh dương
+            else if (type === 'cement') color = 0xfacc15; // Vàng
+
+            const solidMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.35 });
+            const texMat = new THREE.MeshBasicMaterial({ map: materialTextures[type] });
+
+            // Mặt trước dán hình đại diện vật liệu (không text), các mặt còn lại sơn màu khối
+            const mats = [solidMat, solidMat, solidMat, solidMat, texMat, solidMat];
+            const mesh = new THREE.Mesh(geo, mats);
+            registerObject(mesh, 0.05, 0.05, 0.05);
+        }
+
+        function spawnMaterials() {
+            const type = document.getElementById('mat-type').value;
+            if (type === 'all') {
+                ['wood', 'stone', 'steel', 'cement'].forEach(t => createSingleMaterialCube(t));
+            } else {
+                createSingleMaterialCube(type);
+            }
+        }
+
+        function spawnAmmo() {
+            const team = document.getElementById('ammo-team').value;
+            const qty = parseInt(document.getElementById('ammo-qty').value);
+            const color = team === 'blue' ? 0x2563eb : 0xdc2626;
+
+            for (let i = 0; i < qty; i++) {
+                const geo = new THREE.BoxGeometry(0.02, 0.02, 0.02);
+                const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.3, metalness: 0.1 });
+                const mesh = new THREE.Mesh(geo, mat);
+                registerObject(mesh, 0.02, 0.02, 0.02);
+            }
+        }
+
+        function spawnKegelRacks() {
+            const qty = parseInt(document.getElementById('kegel-qty').value);
+            for (let k = 0; k < qty; k++) {
+                const group = new THREE.Group();
+                const frameMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 });
+
+                const W = 0.8;
+                const H = 0.6;
+                const D = 0.2;
+                const T = 0.015;
+
+                const topP = new THREE.Mesh(new THREE.BoxGeometry(W, T, D), frameMat);
+                topP.position.y = H - T/2; group.add(topP);
+
+                const botP = new THREE.Mesh(new THREE.BoxGeometry(W, T, D), frameMat);
+                botP.position.y = T/2; group.add(botP);
+
+                const leftP = new THREE.Mesh(new THREE.BoxGeometry(T, H, D), frameMat);
+                leftP.position.set(-W/2 + T/2, H/2, 0); group.add(leftP);
+
+                const rightP = new THREE.Mesh(new THREE.BoxGeometry(T, H, D), frameMat);
+                rightP.position.set(W/2 - T/2, H/2, 0); group.add(rightP);
+
+                for (let r = 1; r <= 2; r++) {
+                    const shelf = new THREE.Mesh(new THREE.BoxGeometry(W - 2*T, T, D), frameMat);
+                    shelf.position.y = (H / 3) * r;
+                    group.add(shelf);
+                }
+
+                for (let c = 1; c <= 3; c++) {
+                    const divider = new THREE.Mesh(new THREE.BoxGeometry(T, H - 2*T, D), frameMat);
+                    divider.position.set(-W/2 + (W / 4) * c, H/2, 0);
+                    group.add(divider);
+                }
+
+                const kyMatBody = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+                const kyMatRing = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 });
+
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 4; c++) {
+                        const kyGroup = new THREE.Group();
+                        
+                        const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.09, 16), kyMatBody);
+                        b1.position.y = 0.045; kyGroup.add(b1);
+
+                        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.02, 16), kyMatRing);
+                        ring.position.y = 0.10; kyGroup.add(ring);
+
+                        const head = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 16), kyMatBody);
+                        head.position.y = 0.125; kyGroup.add(head);
+
+                        const posX = -W/2 + (W/8) + c * (W/4);
+                        const posY = T + r * (H/3);
+                        kyGroup.position.set(posX, posY, 0);
+                        group.add(kyGroup);
+                    }
+                }
+
+                group.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+                registerObject(group, W, H, D);
+            }
+        }
+
+        function spawnRobot() {
+            const bType = document.getElementById('bot-type').value;
+            const isBlue = bType.startsWith('blue');
+
+            const group = new THREE.Group();
+            const bodyColor = isBlue ? 0x1d4ed8 : 0xb91c1c;
+            const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.4 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 });
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.36), bodyMat);
+            body.position.y = 0.08; group.add(body);
+
+            const wheelGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.03, 16);
+            wheelGeo.rotateZ(Math.PI / 2);
+            [-0.19, 0.19].forEach(x => {
+                [-0.12, 0.12].forEach(z => {
+                    const w = new THREE.Mesh(wheelGeo, darkMat);
+                    w.position.set(x, 0.04, z);
+                    group.add(w);
+                });
+            });
+
+            const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.08, 16), darkMat);
+            turret.position.y = 0.18; group.add(turret);
+
+            const nòng = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.15, 12), bodyMat);
+            nòng.rotateX(Math.PI / 2);
+            nòng.position.set(0, 0.19, 0.12); group.add(nòng);
+
+            group.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+            registerObject(group, 0.4, 0.25, 0.4);
+        }
+
+        function clearAllObjects() {
+            transformControls.detach();
+            gizmoGuide.style.display = 'none';
+            draggableObjects.forEach(obj => {
+                if (obj.userData.helper) scene.remove(obj.userData.helper);
+                scene.remove(obj);
+            });
+            draggableObjects.length = 0;
+            hideContextMenu();
+        }
+
+        // 9. Xoay & Menu chuột phải
+        function rotateSelectedY(angleDeg) {
+            if (!contextTargetObject) return;
+            contextTargetObject.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), angleDeg * Math.PI / 180);
+            snapToGround(contextTargetObject);
+            hideContextMenu();
+        }
+
+        function rotateSelectedX(angleDeg) {
+            if (!contextTargetObject) return;
+            contextTargetObject.rotateOnAxis(new THREE.Vector3(1, 0, 0), angleDeg * Math.PI / 180);
+            snapToGround(contextTargetObject);
+            hideContextMenu();
+        }
+
+        function toggleRotateGizmo() {
+            if (!contextTargetObject) return;
+            if (transformControls.object === contextTargetObject) {
+                transformControls.detach();
+                gizmoGuide.style.display = 'none';
+            } else {
+                transformControls.attach(contextTargetObject);
+                gizmoGuide.style.display = 'block';
+            }
+            hideContextMenu();
+        }
+
+        function resetRotationSelected() {
+            if (!contextTargetObject) return;
+            contextTargetObject.rotation.set(0, 0, 0);
+            snapToGround(contextTargetObject);
+            hideContextMenu();
+        }
+
+        function deleteSelectedObject() {
+            if (!contextTargetObject) return;
+            if (transformControls.object === contextTargetObject) {
+                transformControls.detach();
+                gizmoGuide.style.display = 'none';
+            }
+            if (contextTargetObject.userData.helper) scene.remove(contextTargetObject.userData.helper);
+            scene.remove(contextTargetObject);
+            const idx = draggableObjects.indexOf(contextTargetObject);
+            if (idx > -1) draggableObjects.splice(idx, 1);
+            contextTargetObject = null;
+            hideContextMenu();
+        }
+
+        function toggleFixSelected() {
+            if (!contextTargetObject) return;
+            contextTargetObject.userData.isFixedBase = !contextTargetObject.userData.isFixedBase;
+
+            if (contextTargetObject.userData.isFixedBase) {
+                const boxHelper = new THREE.BoxHelper(contextTargetObject, 0x10b981);
+                scene.add(boxHelper);
+                contextTargetObject.userData.helper = boxHelper;
+            } else {
+                if (contextTargetObject.userData.helper) {
+                    scene.remove(contextTargetObject.userData.helper);
+                    contextTargetObject.userData.helper = null;
+                }
+            }
+            hideContextMenu();
+        }
+
+        // 10. Sự kiện Chuột: Kéo thả thoải mái ra sát mép viền cam
+        function getPointerPos(e) {
+            return {
+                x: (e.clientX / window.innerWidth) * 2 - 1,
+                y: -(e.clientY / window.innerHeight) * 2 + 1
+            };
+        }
+
+        function getIntersectedObject(e) {
+            const p = getPointerPos(e);
+            mouse.x = p.x;
+            mouse.y = p.y;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(draggableObjects, true);
+            if (intersects.length > 0) {
+                let topObj = intersects[0].object;
+                while (topObj.parent && !draggableObjects.includes(topObj)) {
+                    topObj = topObj.parent;
+                }
+                return draggableObjects.includes(topObj) ? topObj : null;
+            }
+            return null;
+        }
+
+        window.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('#ui-panel') || e.target.closest('#context-menu') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel')) return;
+            hideContextMenu();
+
+            if (transformControls.dragging) return;
+
+            if (e.button === 0) {
+                const target = getIntersectedObject(e);
+                if (target) {
+                    controls.enabled = false;
+                    selectedObject = target;
+                    if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) {
+                        offset.copy(selectedObject.position).sub(planeIntersect);
+                    }
+                } else {
+                    if (transformControls.object) {
+                        transformControls.detach();
+                        gizmoGuide.style.display = 'none';
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (transformControls.dragging) return;
+            if (!selectedObject) return;
+
+            const p = getPointerPos(e);
+            mouse.x = p.x;
+            mouse.y = p.y;
+            raycaster.setFromCamera(mouse, camera);
+
+            if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) {
+                const targetPos = planeIntersect.add(offset);
+                
+                // Cho phép kéo ra tận viền cam ngoài cùng
+                const limitX = BOARD_W / 2;
+                const limitZ = BOARD_H / 2;
+
+                selectedObject.position.x = Math.max(-limitX, Math.min(limitX, targetPos.x));
+                selectedObject.position.z = Math.max(-limitZ, Math.min(limitZ, targetPos.z));
+
+                snapToGround(selectedObject);
+            }
+        });
+
+        window.addEventListener('pointerup', () => {
+            selectedObject = null;
+            if (!transformControls.dragging) {
+                controls.enabled = true;
+            }
+        });
+
+        window.addEventListener('contextmenu', (e) => {
+            if (e.target.closest('#ui-panel') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel')) return;
+            const target = getIntersectedObject(e);
+
+            if (target) {
+                e.preventDefault();
+                contextTargetObject = target;
+
+                const isGizmoActive = (transformControls.object === contextTargetObject);
+                document.getElementById('menu-gizmo').querySelector('span').innerText = isGizmoActive ? '❌ Ẩn trục xoay 3D' : '🎯 Hiện trục xoay 3D (X-Y-Z)';
+
+                const fixLabel = contextTargetObject.userData.isFixedBase ? '🔓 Bỏ Fix (Hủy làm đế)' : '📌 Fix (Chồng khối lên)';
+                document.getElementById('menu-fix').querySelector('span').innerText = fixLabel;
+
+                contextMenu.style.left = `${Math.min(e.clientX + 5, window.innerWidth - 230)}px`;
+                contextMenu.style.top = `${Math.min(e.clientY + 5, window.innerHeight - 270)}px`;
+                contextMenu.style.display = 'block';
+            } else {
+                hideContextMenu();
+            }
+        });
+
+        // 11. Load File Sa Bàn (PDF / Ảnh)
+        function applyTexture(imageSource) {
+            const texture = new THREE.Texture(imageSource);
+            texture.colorSpace = THREE.SRGBColorSpace;
+            texture.needsUpdate = true;
+            boardMaterials[2].map = texture;
+            boardMaterials[2].needsUpdate = true;
+        }
+
+        async function loadPDF(arrayBuffer) {
+            const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+            const pdf = await loadingTask.promise;
+            const page = await pdf.getPage(1);
+
+            const viewport = page.getViewport({ scale: 2.5 });
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+
+            await page.render({ canvasContext: context, viewport: viewport }).promise;
+            applyTexture(canvas);
+        }
+
+        function handleFile(file) {
+            if (!file) return;
+            if (file.type === 'application/pdf') {
+                const reader = new FileReader();
+                reader.onload = function(e) { loadPDF(e.target.result); };
+                reader.readAsArrayBuffer(file);
+            } else if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = () => applyTexture(img);
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        document.getElementById('file-input').addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        window.addEventListener('dragover', (e) => e.preventDefault());
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // 12. Resize & Animate
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>

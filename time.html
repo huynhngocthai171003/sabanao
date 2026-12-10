@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đồng Hồ Đếm Ngược Nâng Cao</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background-color: #0f172a;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #ffffff;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Nút mở cài đặt ở góc trên bên phải */
+    .btn-settings-toggle {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: 0.2s;
+    }
+    .btn-settings-toggle:hover {
+      background: #334155;
+    }
+
+    /* Khu vực hiển thị đồng hồ chính */
+    .main-timer {
+      text-align: center;
+    }
+
+    .timer-display {
+      font-size: clamp(3.5rem, 14vw, 9rem);
+      font-weight: 700;
+      letter-spacing: 4px;
+      font-variant-numeric: tabular-nums;
+      color: #38bdf8;
+      text-shadow: 0 0 25px rgba(56, 189, 248, 0.4);
+      transition: color 0.3s;
+    }
+
+    /* Các nút điều khiển chính */
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-primary { background: #38bdf8; color: #0f172a; }
+    .btn-primary:hover { background: #7dd3fc; }
+
+    .btn-warning { background: #f59e0b; color: #0f172a; }
+    .btn-warning:hover { background: #fbbf24; }
+
+    .btn-secondary { background: #334155; color: #ffffff; }
+    .btn-secondary:hover { background: #475569; }
+
+    /* Modal bảng setup */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: #1e293b;
+      padding: 30px;
+      border-radius: 16px;
+      width: 90%;
+      max-width: 420px;
+      border: 1px solid #334155;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-card h2 {
+      font-size: 1.3rem;
+      margin-bottom: 20px;
+      color: #f8fafc;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+    }
+
+    .input-group label {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    .input-group input {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #ffffff;
+      padding: 10px;
+      font-size: 1.2rem;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Nút mở bảng cài đặt -->
+  <button class="btn-settings-toggle" id="openSettingsBtn">⚙️ Cài đặt thời gian</button>
+
+  <!-- Màn hình đồng hồ -->
+  <div class="main-timer">
+    <div class="timer-display" id="display">00:05:00</div>
+    
+    <div class="controls">
+      <button class="btn btn-primary" id="startBtn">Bắt đầu</button>
+      <button class="btn btn-warning" id="pauseBtn" style="display: none;">Tạm dừng</button>
+      <button class="btn btn-secondary" id="resetBtn">Đặt lại</button>
+    </div>
+  </div>
+
+  <!-- Popup Modal Cài đặt -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-card">
+      <h2>Thiết lập thời gian</h2>
+      <div class="input-grid">
+        <div class="input-group">
+          <label>Giờ</label>
+          <input type="number" id="inputHours" min="0" max="99" value="0">
+        </div>
+        <div class="input-group">
+          <label>Phút</label>
+          <input type="number" id="inputMinutes" min="0" max="59" value="5">
+        </div>
+        <div class="input-group">
+          <label>Giây</label>
+          <input type="number" id="inputSeconds" min="0" max="59" value="0">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="closeSettingsBtn">Hủy</button>
+        <button class="btn btn-primary" id="saveSettingsBtn">Lưu & Đặt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let initialTotalSeconds = 300; // 5 phút mặc định
+    let remainingSeconds = initialTotalSeconds;
+    let timerInterval = null;
+    let isRunning = false;
+
+    // DOM Elements
+    const display = document.getElementById('display');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    
+    const settingsModal = document.getElementById('settingsModal');
+    const openSettingsBtn = document.getElementById('openSettingsBtn');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    
+    const inputHours = document.getElementById('inputHours');
+    const inputMinutes = document.getElementById('inputMinutes');
+    const inputSeconds = document.getElementById('inputSeconds');
+
+    // Hàm phát âm thanh Beep bằng Web Audio API
+    function playAlarmSound() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Phát chuỗi 3 tiếng bíp liên tiếp
+        for (let i = 0; i < 3; i++) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime + i * 0.25); // Nốt La (A5)
+          
+          gain.gain.setValueAtTime(0, audioCtx.currentTime + i * 0.25);
+          gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + i * 0.25 + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + i * 0.25 + 0.2);
+          
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          
+          osc.start(audioCtx.currentTime + i * 0.25);
+          osc.stop(audioCtx.currentTime + i * 0.25 + 0.2);
+        }
+      } catch (e) {
+        console.warn("Audio Context không được hỗ trợ hoặc bị chặn:", e);
+      }
+    }
+
+    // Cập nhật text hiển thị
+    function renderDisplay(seconds) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+
+      display.textContent = 
+        String(h).padStart(2, '0') + ':' +
+        String(m).padStart(2, '0') + ':' +
+        String(s).padStart(2, '0');
+    }
+
+    // Logic Đếm Ngược
+    function startTimer() {
+      if (isRunning || remainingSeconds <= 0) return;
+      
+      isRunning = true;
+      startBtn.style.display = 'none';
+      pauseBtn.style.display = 'inline-block';
+      display.style.color = '#38bdf8';
+
+      timerInterval = setInterval(() => {
+        if (remainingSeconds > 0) {
+          remainingSeconds--;
+          renderDisplay(remainingSeconds);
+        } else {
+          clearInterval(timerInterval);
+          isRunning = false;
+          display.textContent = "HẾT GIỜ!";
+          display.style.color = "#ef4444";
+          playAlarmSound();
+          startBtn.style.display = 'inline-block';
+          pauseBtn.style.display = 'none';
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      startBtn.style.display = 'inline-block';
+      pauseBtn.style.display = 'none';
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      remainingSeconds = initialTotalSeconds;
+      display.style.color = '#38bdf8';
+      renderDisplay(remainingSeconds);
+    }
+
+    // Xử lý Modal Cài đặt
+    function openModal() {
+      const h = Math.floor(initialTotalSeconds / 3600);
+      const m = Math.floor((initialTotalSeconds % 3600) / 60);
+      const s = initialTotalSeconds % 60;
+      
+      inputHours.value = h;
+      inputMinutes.value = m;
+      inputSeconds.value = s;
+      settingsModal.classList.add('active');
+    }
+
+    function closeModal() {
+      settingsModal.classList.remove('active');
+    }
+
+    function saveSettings() {
+      const h = parseInt(inputHours.value) || 0;
+      const m = parseInt(inputMinutes.value) || 0;
+      const s = parseInt(inputSeconds.value) || 0;
+
+      const total = h * 3600 + m * 60 + s;
+      if (total > 0) {
+        initialTotalSeconds = total;
+        resetTimer();
+        closeModal();
+      } else {
+        alert("Vui lòng nhập thời gian lớn hơn 0 giây!");
+      }
+    }
+
+    // Gán sự kiện
+    startBtn.addEventListener('click', startTimer);
+    pauseBtn.addEventListener('click', pauseTimer);
+    resetBtn.addEventListener('click', resetTimer);
+
+    openSettingsBtn.addEventListener('click', openModal);
+    closeSettingsBtn.addEventListener('click', closeModal);
+    saveSettingsBtn.addEventListener('click', saveSettings);
+
+    // Đóng modal khi click ra ngoài vùng card
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) closeModal();
+    });
+
+    // Khởi tạo lần đầu
+    renderDisplay(remainingSeconds);
+  </script>
+</body>
+</html>

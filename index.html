@@ -3,27 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Board Viewer — Robotics Studio</title>
+    <title>3D Board Viewer — Architectural Blueprint</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-app: #090d16;
-            --bg-panel: rgba(13, 18, 30, 0.86);
-            --bg-card: rgba(22, 30, 48, 0.68);
-            --bg-input: rgba(9, 13, 24, 0.85);
-            --border-subtle: rgba(148, 163, 184, 0.14);
-            --border-glow: rgba(56, 189, 248, 0.38);
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --accent-cyan: #38bdf8;
-            --accent-blue: #3b82f6;
-            --accent-emerald: #10b981;
-            --accent-amber: #f59e0b;
-            --accent-rose: #f43f5e;
-            --shadow-panel: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            --bp-blue: #003366;
+            --bp-blue-deep: #002244;
+            --bp-panel: rgba(0, 42, 84, 0.78);
+            --bp-card: rgba(0, 51, 102, 0.45);
+            --bp-line: rgba(255, 255, 255, 0.8);
+            --bp-line-dim: rgba(255, 255, 255, 0.25);
+            --bp-line-grid: rgba(255, 255, 255, 0.08);
+            --bp-line-major: rgba(255, 255, 255, 0.16);
+            --bp-cyan: #00FFFF;
+            --bp-redline: #FF3333;
+            --bp-text: #FFFFFF;
+            --bp-text-muted: rgba(255, 255, 255, 0.72);
+            --font-mono: 'Roboto Mono', monospace;
+            --font-note: 'Architects Daughter', cursive;
         }
 
         * {
@@ -34,216 +33,290 @@
             margin: 0;
             padding: 0;
             overflow: hidden;
-            background-color: var(--bg-app);
-            color: var(--text-primary);
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--bp-blue);
+            color: var(--bp-text);
+            font-family: var(--font-mono);
             user-select: none;
             -webkit-font-smoothing: antialiased;
         }
 
+        /* Master Blueprint Grid & Vellum Grain Overlay */
         #canvas-container {
             width: 100vw;
             height: 100vh;
-            background: radial-gradient(circle at 50% 35%, #131c31 0%, #090d16 75%);
+            position: relative;
+            background-color: var(--bp-blue);
+            background-image:
+                linear-gradient(var(--bp-line-major) 1px, transparent 1px),
+                linear-gradient(90deg, var(--bp-line-major) 1px, transparent 1px),
+                linear-gradient(var(--bp-line-grid) 1px, transparent 1px),
+                linear-gradient(90deg, var(--bp-line-grid) 1px, transparent 1px);
+            background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
         }
 
-        /* Floating Drive Dock */
+        /* Subtle Vellum Paper Texture */
+        .blueprint-vellum {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.06;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* Drafting Reveal SVG Frame */
+        .drafting-frame-svg {
+            position: fixed;
+            inset: 8px;
+            width: calc(100vw - 16px);
+            height: calc(100vh - 16px);
+            pointer-events: none;
+            z-index: 5;
+        }
+        .drafting-stroke {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.35);
+            stroke-width: 1;
+            stroke-dasharray: 4200;
+            stroke-dashoffset: 4200;
+            animation: drawLine 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes drawLine {
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* Drafting Reveal SVG Frame */
+        .blueprint-titleblock {
+            position: fixed;
+            top: 16px;
+            right: 18px;
+            z-index: 8;
+            border: 1px solid var(--bp-line);
+            background: rgba(0, 42, 84, 0.72);
+            backdrop-filter: blur(4px);
+            padding: 6px 10px;
+            font-size: 10px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            pointer-events: none;
+            text-align: right;
+        }
+        .blueprint-titleblock .redline-note {
+            font-family: var(--font-note);
+            color: var(--bp-redline);
+            font-size: 12px;
+            text-transform: none;
+            letter-spacing: 0.02em;
+            transform: rotate(-2deg);
+            display: inline-block;
+            margin-top: 2px;
+        }
+
+        /* Floating Drive Dock (Technical Stamp Bar) */
         #floating-drive-bar {
             position: absolute;
-            bottom: 22px;
+            bottom: 20px;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
             align-items: center;
-            gap: 8px;
-            background: rgba(13, 18, 30, 0.88);
-            padding: 7px 10px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(56, 189, 248, 0.08);
-            backdrop-filter: blur(16px);
+            gap: 10px;
+            background: var(--bp-panel);
+            padding: 8px 14px;
+            border: 1px solid var(--bp-line);
+            box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.6), 0 12px 28px rgba(0, 12, 30, 0.65);
+            backdrop-filter: blur(6px);
             z-index: 12;
         }
+        #floating-drive-bar::before, #floating-drive-bar::after {
+            content: '+';
+            position: absolute;
+            font-size: 12px;
+            color: var(--bp-cyan);
+            line-height: 1;
+        }
+        #floating-drive-bar::before { top: -7px; left: -5px; }
+        #floating-drive-bar::after { bottom: -6px; right: -5px; }
 
         .drive-badge {
             display: flex;
             align-items: center;
             gap: 6px;
-            padding: 0 10px 0 6px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            letter-spacing: 0.04em;
-            border-right: 1px solid var(--border-subtle);
+            padding-right: 10px;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--bp-cyan);
+            letter-spacing: 0.08em;
+            border-right: 1px dashed var(--bp-line-dim);
         }
-
         .drive-dot {
             width: 7px;
             height: 7px;
-            border-radius: 50%;
-            background: var(--accent-emerald);
-            box-shadow: 0 0 10px var(--accent-emerald);
+            border: 1px solid var(--bp-cyan);
+            background: var(--bp-cyan);
+            box-shadow: 0 0 8px var(--bp-cyan);
         }
 
         .btn-float-run {
-            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-            color: #090d16;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 999px;
+            background: rgba(0, 255, 255, 0.14);
+            color: var(--bp-cyan);
+            border: 1.5px solid var(--bp-cyan);
+            padding: 7px 14px;
             cursor: pointer;
+            font-family: var(--font-mono);
             font-weight: 700;
-            font-size: 12.5px;
-            letter-spacing: 0.01em;
-            transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            transition: all 0.15s ease;
             white-space: nowrap;
-            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
         }
         .btn-float-run:hover {
-            transform: translateY(-1px);
-            filter: brightness(1.06);
-            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
+            background: var(--bp-cyan);
+            color: var(--bp-blue-deep);
         }
-        .btn-float-run:active { transform: translateY(0); }
 
         .btn-float-stop {
-            background: rgba(244, 63, 94, 0.16);
-            color: #fda4af;
-            border: 1px solid rgba(244, 63, 94, 0.38);
-            padding: 8px 15px;
-            border-radius: 999px;
+            background: rgba(255, 51, 51, 0.14);
+            color: #FF8888;
+            border: 1.5px solid var(--bp-redline);
+            padding: 7px 14px;
             cursor: pointer;
+            font-family: var(--font-mono);
             font-weight: 700;
-            font-size: 12.5px;
-            transition: all 0.2s ease;
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            transition: all 0.15s ease;
             white-space: nowrap;
         }
         .btn-float-stop:hover {
-            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
-            color: #fff;
-            border-color: transparent;
-            box-shadow: 0 6px 18px rgba(244, 63, 94, 0.4);
+            background: var(--bp-redline);
+            color: #FFFFFF;
         }
 
-        /* Main Sidebar Panel */
+        /* Main Blueprint Sidebar Panel */
         #ui-panel {
             position: absolute;
-            top: 14px;
-            left: 14px;
-            width: 376px;
-            max-height: calc(100vh - 28px);
+            top: 16px;
+            left: 16px;
+            width: 382px;
+            max-height: calc(100vh - 32px);
             display: flex;
             flex-direction: column;
-            background: var(--bg-panel);
-            border-radius: 16px;
-            color: var(--text-primary);
-            box-shadow: var(--shadow-panel);
-            backdrop-filter: blur(20px);
+            background: var(--bp-panel);
+            color: var(--bp-text);
+            backdrop-filter: blur(8px);
             z-index: 10;
-            border: 1px solid var(--border-subtle);
-            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
-            overflow: hidden;
+            border: 1px solid var(--bp-line);
+            box-shadow: 0 16px 40px rgba(0, 10, 28, 0.55);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
         }
         #ui-panel.collapsed {
-            transform: translateX(-410px);
+            transform: translateX(-420px);
             opacity: 0;
             pointer-events: none;
+        }
+
+        /* Dimension Line Header Indicator */
+        .dim-ruler {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 9px;
+            color: var(--bp-cyan);
+            padding: 3px 10px;
+            border-bottom: 1px dashed var(--bp-line-dim);
+            background: rgba(0, 34, 68, 0.6);
+            letter-spacing: 0.08em;
         }
 
         .panel-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 14px 16px 12px;
-            border-bottom: 1px solid var(--border-subtle);
-            background: linear-gradient(180deg, rgba(56, 189, 248, 0.08) 0%, transparent 100%);
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--bp-line);
             flex-shrink: 0;
         }
-
         .brand-wrap {
             display: flex;
             align-items: center;
             gap: 10px;
         }
-
         .brand-logo {
             width: 30px;
             height: 30px;
-            border-radius: 9px;
-            background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+            border: 1.5px solid var(--bp-cyan);
             display: grid;
             place-items: center;
-            font-size: 15px;
-            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--bp-cyan);
+            background: rgba(0, 255, 255, 0.08);
         }
-
         .panel-header h3 {
             margin: 0;
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 15px;
+            font-size: 13.5px;
             font-weight: 700;
-            letter-spacing: -0.01em;
-            color: #f8fafc;
-        }
-
-        .panel-subtitle {
-            font-size: 10.5px;
-            color: var(--accent-cyan);
-            font-family: 'JetBrains Mono', monospace;
-            letter-spacing: 0.05em;
             text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #FFFFFF;
+        }
+        .panel-subtitle {
+            font-family: var(--font-note);
+            font-size: 11px;
+            color: var(--bp-cyan);
         }
 
         .btn-toggle-close {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-subtle);
-            color: var(--text-secondary);
-            padding: 5px 10px;
-            border-radius: 8px;
+            background: transparent;
+            border: 1px solid var(--bp-line);
+            color: var(--bp-text);
+            padding: 4px 8px;
             cursor: pointer;
-            font-size: 11px;
-            font-weight: 600;
-            transition: all 0.2s;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            transition: all 0.15s;
         }
         .btn-toggle-close:hover {
-            background: rgba(244, 63, 94, 0.2);
-            border-color: rgba(244, 63, 94, 0.4);
-            color: #fda4af;
+            border-color: var(--bp-redline);
+            color: var(--bp-redline);
+            background: rgba(255, 51, 51, 0.12);
         }
 
-        /* Tab Switcher */
+        /* Blueprint Tabs */
         .panel-tabs {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 5px;
-            padding: 10px 14px;
-            border-bottom: 1px solid var(--border-subtle);
-            background: rgba(9, 13, 24, 0.45);
+            border-bottom: 1px solid var(--bp-line);
             flex-shrink: 0;
         }
-
         .tab-btn {
             background: transparent;
-            border: 1px solid transparent;
-            color: var(--text-secondary);
-            padding: 7px 6px;
-            border-radius: 8px;
-            font-size: 11.5px;
-            font-weight: 600;
+            border: none;
+            border-right: 1px solid var(--bp-line-dim);
+            color: var(--bp-text-muted);
+            padding: 8px 4px;
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
             cursor: pointer;
-            transition: all 0.18s ease;
-            text-align: center;
+            transition: all 0.15s;
         }
+        .tab-btn:last-child { border-right: none; }
         .tab-btn:hover {
-            color: var(--text-primary);
-            background: rgba(255, 255, 255, 0.05);
+            color: #FFFFFF;
+            background: rgba(255, 255, 255, 0.06);
         }
         .tab-btn.active {
-            background: rgba(56, 189, 248, 0.14);
-            border-color: rgba(56, 189, 248, 0.35);
-            color: #7dd3fc;
-            box-shadow: 0 2px 10px rgba(56, 189, 248, 0.12);
+            background: rgba(0, 255, 255, 0.14);
+            color: var(--bp-cyan);
+            box-shadow: inset 0 -2px 0 var(--bp-cyan);
         }
 
         .panel-body {
@@ -252,48 +325,57 @@
             flex: 1;
         }
         .panel-body::-webkit-scrollbar { width: 5px; }
-        .panel-body::-webkit-scrollbar-track { background: transparent; }
+        .panel-body::-webkit-scrollbar-track { background: rgba(0, 34, 68, 0.4); }
         .panel-body::-webkit-scrollbar-thumb {
-            background: rgba(148, 163, 184, 0.25);
-            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.35);
         }
-        .panel-body::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
 
         #btn-open-panel {
             display: none;
             position: absolute;
             top: 16px;
             left: 16px;
-            background: rgba(13, 18, 30, 0.9);
-            color: #f8fafc;
-            border: 1px solid var(--border-glow);
-            padding: 10px 16px;
-            border-radius: 12px;
+            background: var(--bp-panel);
+            color: var(--bp-cyan);
+            border: 1.5px solid var(--bp-cyan);
+            padding: 9px 14px;
             cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
             z-index: 10;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(12px);
-            transition: all 0.2s ease;
+            backdrop-filter: blur(6px);
         }
         #btn-open-panel:hover {
-            background: rgba(37, 99, 235, 0.9);
-            transform: translateY(-1px);
+            background: var(--bp-cyan);
+            color: var(--bp-blue-deep);
         }
 
-        /* Cards & Sections */
+        /* Wireframe Cards with Corner Crosshairs */
         .ui-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: 12px;
+            position: relative;
+            background: var(--bp-card);
+            border: 1px solid rgba(255, 255, 255, 0.38);
             padding: 11px 12px;
-            margin-bottom: 10px;
-            transition: border-color 0.2s ease;
+            margin-bottom: 13px;
+            transition: border-color 0.15s ease;
         }
         .ui-card:hover {
-            border-color: rgba(148, 163, 184, 0.26);
+            border-color: var(--bp-line);
         }
+        .ui-card::before, .ui-card::after {
+            content: '+';
+            position: absolute;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.75);
+            line-height: 1;
+            pointer-events: none;
+        }
+        .ui-card::before { top: -6px; left: -4px; }
+        .ui-card::after { bottom: -5px; right: -4px; }
+
         .ui-card.hidden-by-tab {
             display: none;
         }
@@ -301,239 +383,259 @@
         .section-title {
             display: flex;
             align-items: center;
-            gap: 7px;
-            font-size: 12px;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 11px;
             font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
             margin: 0 0 9px 0;
-            color: #e2e8f0;
-            letter-spacing: 0.01em;
+            padding-bottom: 5px;
+            border-bottom: 1px dashed var(--bp-line-dim);
+            color: #FFFFFF;
         }
 
         .badge-num {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 10px;
-            font-weight: 600;
-            padding: 2px 6px;
-            border-radius: 5px;
-            background: rgba(56, 189, 248, 0.14);
-            color: var(--accent-cyan);
-            border: 1px solid rgba(56, 189, 248, 0.24);
+            font-size: 9.5px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border: 1px solid var(--bp-cyan);
+            color: var(--bp-cyan);
+            margin-right: 4px;
         }
 
+        .hand-note {
+            font-family: var(--font-note);
+            font-size: 11px;
+            color: var(--bp-redline);
+            text-transform: none;
+            font-weight: 400;
+        }
+
+        /* Technical Stamp Buttons */
         .btn-upload {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            text-align: center;
-            background: linear-gradient(135deg, rgba(37, 99, 235, 0.9) 0%, rgba(14, 165, 233, 0.9) 100%);
-            color: #fff;
-            padding: 10px 12px;
-            border-radius: 10px;
+            background: rgba(0, 255, 255, 0.1);
+            color: var(--bp-cyan);
+            padding: 9px 10px;
             cursor: pointer;
-            font-size: 12.5px;
-            font-weight: 600;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
             margin-bottom: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3);
-            transition: all 0.2s ease;
+            border: 1.5px dashed var(--bp-cyan);
+            transition: all 0.15s ease;
         }
         .btn-upload:hover {
-            filter: brightness(1.08);
-            transform: translateY(-1px);
-            box-shadow: 0 8px 24px rgba(14, 165, 233, 0.42);
+            background: rgba(0, 255, 255, 0.22);
         }
 
         .btn-file-mini {
-            background: var(--bg-input);
-            color: #e2e8f0;
-            border: 1px dashed rgba(56, 189, 248, 0.45);
-            padding: 6px 9px;
-            border-radius: 7px;
+            background: rgba(0, 34, 68, 0.7);
+            color: #FFFFFF;
+            border: 1px dashed rgba(255, 255, 255, 0.55);
+            padding: 5px 8px;
             cursor: pointer;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 600;
-            transition: all 0.2s;
-            max-width: 118px;
+            transition: all 0.15s;
+            max-width: 116px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
         .btn-file-mini:hover {
-            background: rgba(56, 189, 248, 0.12);
-            border-color: var(--accent-cyan);
+            border-color: var(--bp-cyan);
+            color: var(--bp-cyan);
         }
 
         .btn-add {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: #fff;
-            border: none;
-            padding: 6px 12px;
-            border-radius: 7px;
+            background: transparent;
+            color: var(--bp-cyan);
+            border: 1.5px solid var(--bp-cyan);
+            padding: 4px 10px;
             cursor: pointer;
-            font-weight: 600;
-            font-size: 11.5px;
-            transition: all 0.18s ease;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all 0.15s ease;
             white-space: nowrap;
-            box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
         }
         .btn-add:hover {
-            filter: brightness(1.08);
-            transform: translateY(-1px);
+            background: var(--bp-cyan);
+            color: var(--bp-blue-deep);
         }
 
         .btn-save {
-            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
-            color: #fff;
-            border: none;
-            padding: 6px 11px;
-            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #FFFFFF;
+            border: 1.5px solid #FFFFFF;
+            padding: 5px 10px;
             cursor: pointer;
-            font-weight: 600;
-            font-size: 11.5px;
-            transition: all 0.18s ease;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            transition: all 0.15s ease;
             white-space: nowrap;
-            box-shadow: 0 3px 10px rgba(14, 165, 233, 0.28);
         }
-        .btn-save:hover { filter: brightness(1.08); }
+        .btn-save:hover {
+            background: #FFFFFF;
+            color: var(--bp-blue-deep);
+        }
 
         .btn-sub {
-            background: rgba(30, 41, 59, 0.85);
-            color: #e2e8f0;
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            padding: 6px 10px;
-            border-radius: 7px;
+            background: rgba(0, 34, 68, 0.65);
+            color: var(--bp-text-muted);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            padding: 5px 8px;
             cursor: pointer;
+            font-family: var(--font-mono);
             font-weight: 600;
-            font-size: 11.5px;
-            transition: all 0.18s ease;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            transition: all 0.15s ease;
             white-space: nowrap;
             flex: 1;
             text-align: center;
         }
         .btn-sub:hover {
-            background: rgba(51, 65, 85, 0.95);
-            border-color: rgba(148, 163, 184, 0.4);
+            border-color: #FFFFFF;
+            color: #FFFFFF;
         }
         .btn-sub.active {
-            background: rgba(37, 99, 235, 0.28);
-            border-color: var(--accent-cyan);
-            color: #7dd3fc;
-            box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+            background: rgba(0, 255, 255, 0.16);
+            border-color: var(--bp-cyan);
+            color: var(--bp-cyan);
         }
 
         .btn-clear {
             width: 100%;
-            background: rgba(244, 63, 94, 0.14);
-            color: #fda4af;
-            border: 1px solid rgba(244, 63, 94, 0.35);
-            padding: 9px 12px;
-            border-radius: 10px;
+            background: rgba(255, 51, 51, 0.12);
+            color: #FF8888;
+            border: 1.5px solid var(--bp-redline);
+            padding: 8px 12px;
             cursor: pointer;
+            font-family: var(--font-mono);
             font-weight: 700;
-            font-size: 12px;
-            margin-top: 6px;
-            transition: all 0.2s ease;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-top: 4px;
+            transition: all 0.15s ease;
         }
         .btn-clear:hover {
-            background: linear-gradient(135deg, #f43f5e 0%, #dc2626 100%);
-            color: #fff;
-            border-color: transparent;
-            box-shadow: 0 6px 18px rgba(244, 63, 94, 0.35);
+            background: var(--bp-redline);
+            color: #FFFFFF;
         }
 
         .control-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
+            gap: 5px;
             margin-bottom: 7px;
-            font-size: 11.5px;
-            color: var(--text-secondary);
+            font-size: 11px;
+            color: var(--bp-text-muted);
             flex-wrap: wrap;
         }
         .control-row:last-child { margin-bottom: 0; }
-
-        .control-row label {
-            color: var(--text-secondary);
-            font-weight: 500;
-        }
+        .control-row label { color: var(--bp-text-muted); }
 
         select, input[type="number"] {
-            background: var(--bg-input);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            color: var(--text-primary);
-            padding: 5px 7px;
-            border-radius: 6px;
-            font-size: 11.5px;
-            font-family: 'Inter', sans-serif;
+            background: rgba(0, 26, 54, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            color: #FFFFFF;
+            padding: 4px 6px;
+            font-size: 11px;
+            font-family: var(--font-mono);
             outline: none;
-            transition: border-color 0.18s ease, box-shadow 0.18s ease;
         }
         select:focus, input[type="number"]:focus {
-            border-color: var(--accent-cyan);
-            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+            border-color: var(--bp-cyan);
+            box-shadow: 0 0 0 1px var(--bp-cyan);
         }
         input[type="number"] {
-            width: 50px;
-            font-family: 'JetBrains Mono', monospace;
+            width: 48px;
             text-align: center;
         }
 
         .status-pill {
             display: inline-block;
             width: 100%;
-            background: rgba(9, 13, 24, 0.65);
-            border: 1px solid rgba(148, 163, 184, 0.12);
-            border-radius: 7px;
-            padding: 6px 8px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 10.5px;
+            background: rgba(0, 26, 54, 0.75);
+            border: 1px dashed rgba(0, 255, 255, 0.45);
+            padding: 5px 8px;
+            font-size: 10px;
             line-height: 1.4;
         }
 
-        .info-text {
-            font-size: 11px;
-            color: var(--text-secondary);
-            margin-top: 10px;
-            line-height: 1.55;
-            background: rgba(9, 13, 24, 0.55);
-            border: 1px solid var(--border-subtle);
-            padding: 10px 11px;
-            border-radius: 10px;
+        .dim-divider {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 10px 0;
+            font-size: 9.5px;
+            color: var(--bp-cyan);
+            letter-spacing: 0.08em;
         }
-        .info-text b { color: #e2e8f0; }
+        .dim-divider::before, .dim-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: repeating-linear-gradient(90deg, var(--bp-cyan) 0, var(--bp-cyan) 4px, transparent 4px, transparent 8px);
+            opacity: 0.45;
+        }
 
-        /* Top-Right Connect Banner */
+        .info-text {
+            font-family: var(--font-note);
+            font-size: 12px;
+            color: #FF6666;
+            margin-top: 10px;
+            line-height: 1.5;
+            background: rgba(255, 51, 51, 0.07);
+            border: 1px dashed rgba(255, 51, 51, 0.55);
+            padding: 9px 11px;
+        }
+        .info-text b { color: #FFFFFF; font-family: var(--font-mono); font-size: 10.5px; }
+
+        /* Connect Banner */
         #connect-banner {
             display: none;
             position: absolute;
-            top: 16px;
-            right: 16px;
-            background: rgba(6, 78, 59, 0.92);
-            color: #ecfdf5;
-            padding: 10px 14px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: 600;
+            top: 74px;
+            right: 18px;
+            background: rgba(0, 42, 84, 0.94);
+            color: var(--bp-cyan);
+            padding: 9px 13px;
+            font-size: 11px;
+            font-weight: 700;
             z-index: 20;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-            border: 1px solid rgba(52, 211, 153, 0.5);
-            backdrop-filter: blur(12px);
+            border: 1.5px solid var(--bp-cyan);
+            backdrop-filter: blur(6px);
         }
         #connect-banner button {
             margin-left: 10px;
-            background: rgba(255, 255, 255, 0.15);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            border-radius: 6px;
-            padding: 4px 9px;
-            font-size: 11px;
-            font-weight: 600;
+            background: transparent;
+            color: var(--bp-redline);
+            border: 1px solid var(--bp-redline);
+            padding: 3px 8px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
             cursor: pointer;
-            transition: background 0.15s;
+            text-transform: uppercase;
         }
-        #connect-banner button:hover { background: rgba(255, 255, 255, 0.28); }
+        #connect-banner button:hover {
+            background: var(--bp-redline);
+            color: #FFFFFF;
+        }
 
         /* Gizmo Guide HUD */
         #gizmo-guide {
@@ -541,16 +643,14 @@
             position: absolute;
             bottom: 84px;
             right: 18px;
-            background: rgba(13, 18, 30, 0.9);
-            padding: 12px 15px;
-            border-radius: 12px;
-            border: 1px solid var(--border-glow);
-            color: var(--text-primary);
-            font-size: 11.5px;
+            background: var(--bp-panel);
+            padding: 11px 14px;
+            border: 1px solid var(--bp-cyan);
+            color: var(--bp-text);
+            font-size: 11px;
             z-index: 10;
-            backdrop-filter: blur(14px);
+            backdrop-filter: blur(6px);
             line-height: 1.7;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
         }
 
         /* Context Menu */
@@ -558,30 +658,40 @@
             display: none;
             position: absolute;
             z-index: 100;
-            background: rgba(15, 23, 42, 0.94);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
-            backdrop-filter: blur(16px);
-            border-radius: 11px;
-            padding: 6px;
-            min-width: 235px;
+            background: rgba(0, 34, 68, 0.96);
+            border: 1px solid var(--bp-line);
+            box-shadow: 0 12px 32px rgba(0, 8, 22, 0.78);
+            backdrop-filter: blur(8px);
+            padding: 5px;
+            min-width: 245px;
         }
         .menu-item {
-            padding: 8px 11px;
-            font-size: 12px;
-            font-weight: 500;
-            color: var(--text-primary);
+            padding: 7px 10px;
+            font-size: 11px;
+            color: #FFFFFF;
             cursor: pointer;
-            border-radius: 7px;
             display: flex;
             align-items: center;
-            gap: 9px;
-            transition: background 0.14s, color 0.14s;
+            gap: 8px;
+            border: 1px solid transparent;
+            transition: all 0.12s;
         }
-        .menu-item:hover { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
-        .menu-divider { height: 1px; background: var(--border-subtle); margin: 5px 4px; }
-        .menu-item.delete { color: #fda4af; }
-        .menu-item.delete:hover { background: rgba(244, 63, 94, 0.85); color: #fff; }
+        .menu-item:hover {
+            background: rgba(0, 255, 255, 0.14);
+            border-color: rgba(0, 255, 255, 0.45);
+            color: var(--bp-cyan);
+        }
+        .menu-divider {
+            height: 1px;
+            border-top: 1px dashed var(--bp-line-dim);
+            margin: 4px 2px;
+        }
+        .menu-item.delete { color: #FF7777; }
+        .menu-item.delete:hover {
+            background: var(--bp-redline);
+            border-color: var(--bp-redline);
+            color: #FFFFFF;
+        }
     </style>
     <!-- Three.js, OrbitControls & TransformControls -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -592,50 +702,71 @@
 </head>
 <body>
 
-    <button id="btn-open-panel" onclick="toggleUIPanel(true)">☰ Mở bảng điều khiển</button>
+    <div class="blueprint-vellum"></div>
+
+    <!-- Animated Blueprint Border -->
+    <svg class="drafting-frame-svg" preserveAspectRatio="none">
+        <rect class="drafting-stroke" x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" />
+    </svg>
+
+    <!-- Top-Right Architectural Title Block -->
+    <div class="blueprint-titleblock">
+        <div>DWG NO: ROBO-3D-REV.4 // SCALE 1:1</div>
+        <div class="redline-note">Note: Check heading before run!</div>
+    </div>
+
+    <button id="btn-open-panel" onclick="toggleUIPanel(true)">[+] MỞ BẢN VẼ ĐIỀU KHIỂN</button>
 
     <!-- Cụm nút chạy xe / dừng xe nổi ở màn hình ngoài -->
     <div id="floating-drive-bar">
-        <div class="drive-badge"><span class="drive-dot"></span>DRIVE</div>
-        <button class="btn-float-run" id="btn-float-run" onclick="runRobotAlongPath()">▶ Chạy xe</button>
-        <button class="btn-float-stop" id="btn-float-stop" onclick="stopRobotDriving()">⏸ Dừng xe</button>
+        <div class="drive-badge"><span class="drive-dot"></span>EXEC</div>
+        <button class="btn-float-run" id="btn-float-run" onclick="runRobotAlongPath()">▶ CHẠY XE</button>
+        <button class="btn-float-stop" id="btn-float-stop" onclick="stopRobotDriving()">⏸ DỪNG XE</button>
     </div>
 
     <div id="connect-banner">
-        <span id="connect-banner-text">🔗 Bước 1/2: Click chọn điểm trên xe để gắn khối</span>
-        <button onclick="cancelLinkMode()">Hủy</button>
+        <span id="connect-banner-text">🔗 BƯỚC 1/2: CLICK CHỌN ĐIỂM TRÊN XE ĐỂ GẮN KHỐI</span>
+        <button onclick="cancelLinkMode()">HỦY</button>
     </div>
 
     <div id="ui-panel">
+        <div class="dim-ruler">
+            <span>&lt;--- 382PX ---&gt;</span>
+            <span>GRID: 20MM / 100MM</span>
+        </div>
+
         <div class="panel-header">
             <div class="brand-wrap">
-                <div class="brand-logo">🤖</div>
+                <div class="brand-logo">BP</div>
                 <div>
-                    <h3>3D Board Studio</h3>
-                    <div class="panel-subtitle">Sa bàn &amp; Mô phỏng Robot</div>
+                    <h3>3D BOARD PLAN</h3>
+                    <div class="panel-subtitle">Master Blueprint // Robotics CAD</div>
                 </div>
             </div>
-            <button class="btn-toggle-close" onclick="toggleUIPanel(false)">◀ Thu gọn</button>
+            <button class="btn-toggle-close" onclick="toggleUIPanel(false)">[X] THU GỌN</button>
         </div>
 
         <div class="panel-tabs">
-            <button class="tab-btn active" onclick="switchPanelTab('all', this)">⚡ Tất cả</button>
-            <button class="tab-btn" onclick="switchPanelTab('setup', this)">🗺️ Sa bàn &amp; Xe</button>
-            <button class="tab-btn" onclick="switchPanelTab('objects', this)">🧱 Khối 3D</button>
+            <button class="tab-btn active" onclick="switchPanelTab('all', this)">TẤT CẢ</button>
+            <button class="tab-btn" onclick="switchPanelTab('setup', this)">SA BÀN &amp; XE</button>
+            <button class="tab-btn" onclick="switchPanelTab('objects', this)">KHỐI 3D</button>
         </div>
 
         <div class="panel-body">
             <div class="ui-card" data-tab="setup">
                 <label class="btn-upload">
-                    📁 Tải Bảng Sa Bàn (PDF / Ảnh)
+                    [UPLOAD] BẢNG SA BÀN (PDF / ẢNH)
                     <input type="file" id="file-input" accept="application/pdf, image/*" style="display:none;">
                 </label>
 
-                <div class="section-title"><span class="badge-num">BOARD</span> Kích thước khung sa bàn</div>
+                <div class="section-title">
+                    <span><span class="badge-num">DWG-00</span> KÍCH THƯỚC SA BÀN</span>
+                    <span class="hand-note">verify dims!</span>
+                </div>
                 <div class="control-row">
-                    <label>Dài:</label>
+                    <label>DÀI:</label>
                     <input type="number" id="board-w-input" value="2.4" step="any" min="0.01">
-                    <label>Rộng:</label>
+                    <label>RỘNG:</label>
                     <input type="number" id="board-h-input" value="1.2" step="any" min="0.01">
                     <select id="board-unit" onchange="onBoardUnitChange()">
                         <option value="m" selected>m</option>
@@ -644,43 +775,48 @@
                     </select>
                 </div>
                 <div class="control-row">
-                    <span id="board-size-preview" style="color:#94a3b8; font-size:11px;">Hiện tại: 2.40m x 1.20m</span>
-                    <button class="btn-add" onclick="applyBoardSize()">Áp dụng</button>
+                    <span id="board-size-preview" style="color:var(--bp-cyan); font-size:10px;">HIỆN TẠI: 2.40m x 1.20m</span>
+                    <button class="btn-add" onclick="applyBoardSize()">ÁP DỤNG</button>
                 </div>
             </div>
 
             <div class="ui-card" data-tab="setup">
-                <div class="section-title"><span class="badge-num">00</span> Tải Xe (.MTL + .OBJ) &amp; Dẫn đường</div>
+                <div class="section-title">
+                    <span><span class="badge-num">UNIT-00</span> TẢI XE (.MTL + .OBJ)</span>
+                    <span class="hand-note">auto-scale</span>
+                </div>
                 <div class="control-row">
                     <label class="btn-file-mini" id="label-mtl-file" title="Chọn file .mtl">
-                        📄 <span id="mtl-file-name">Chọn .MTL</span>
+                        📄 <span id="mtl-file-name">CHỌN .MTL</span>
                         <input type="file" id="mtl-file-input" accept=".mtl" style="display:none;">
                     </label>
                     <label class="btn-file-mini" id="label-obj-file" title="Chọn file .obj">
-                        📦 <span id="obj-file-name">Chọn .OBJ</span>
+                        📦 <span id="obj-file-name">CHỌN .OBJ</span>
                         <input type="file" id="obj-file-input" accept=".obj" style="display:none;">
                     </label>
-                    <button class="btn-add" onclick="spawnUploadedRobot()">Tạo Xe</button>
+                    <button class="btn-add" onclick="spawnUploadedRobot()">TẠO XE</button>
                 </div>
                 <div class="control-row">
-                    <span id="robot-upload-status" class="status-pill" style="color:#94a3b8;">Chưa chọn file .OBJ / .MTL</span>
+                    <span id="robot-upload-status" class="status-pill" style="color:var(--bp-text-muted);">CHƯA CHỌN FILE .OBJ / .MTL</span>
                 </div>
                 <div class="control-row">
-                    <button class="btn-sub" id="btn-pick-heading" onclick="toggleHeadingArrow()">🧭 Tạo hướng xe</button>
-                    <button class="btn-save" id="btn-save-heading" onclick="saveCurrentHeading()">💾 Lưu hướng</button>
+                    <button class="btn-sub" id="btn-pick-heading" onclick="toggleHeadingArrow()">🧭 TẠO HƯỚNG</button>
+                    <button class="btn-save" id="btn-save-heading" onclick="saveCurrentHeading()">💾 LƯU HƯỚNG</button>
                 </div>
                 <div class="control-row">
-                    <button class="btn-sub" id="btn-mark-path-mode" onclick="toggleMarkPathMode()">📍 Đánh dấu Point</button>
-                    <button class="btn-sub" onclick="clearPathPoints()">✕ Xóa Point</button>
+                    <button class="btn-sub" id="btn-mark-path-mode" onclick="toggleMarkPathMode()">📍 ĐÁNH DẤU POINT</button>
+                    <button class="btn-sub" onclick="clearPathPoints()">✕ XÓA POINT</button>
                 </div>
                 <div class="control-row">
-                    <span id="path-status-text" class="status-pill" style="color:#7dd3fc;">Hướng xe: 0° | Số point: 0</span>
+                    <span id="path-status-text" class="status-pill" style="color:var(--bp-cyan);">HƯỚNG XE: 0° | SỐ POINT: 0</span>
                 </div>
             </div>
 
+            <div class="dim-divider">&lt;--- MODULES 01-13 ---&gt;</div>
+
             <!-- 1. Khối lập phương kích thước tùy chỉnh -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">01</span> Khối lập phương (Tùy chỉnh)</div>
+                <div class="section-title"><span><span class="badge-num">01</span> KHỐI LẬP PHƯƠNG</span></div>
                 <div class="control-row">
                     <label>D:</label>
                     <input type="number" id="cube-w" value="3" step="any" min="0.1">
@@ -695,7 +831,7 @@
                     </select>
                 </div>
                 <div class="control-row">
-                    <label>Màu:</label>
+                    <label>MÀU:</label>
                     <select id="cube-color">
                         <option value="0x10b981">Xanh lá</option>
                         <option value="0x3b82f6">Xanh dương</option>
@@ -708,15 +844,15 @@
                     </select>
                     <label>SL:</label>
                     <input type="number" id="cube-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnCubes()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnCubes()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 2. Khối trụ -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">02</span> Khối trụ (Ø6cm × Cao 12cm)</div>
+                <div class="section-title"><span><span class="badge-num">02</span> KHỐI TRỤ (Ø6×12CM)</span></div>
                 <div class="control-row">
-                    <label>Màu:</label>
+                    <label>MÀU:</label>
                     <select id="cyl-color">
                         <option value="0x10b981">Xanh lá</option>
                         <option value="0x3b82f6">Xanh dương</option>
@@ -729,15 +865,15 @@
                     </select>
                     <label>SL:</label>
                     <input type="number" id="cyl-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnCylinders()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnCylinders()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 3. Mã QR / Tag -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">03</span> Mã Tag (NO.1 → NO.5)</div>
+                <div class="section-title"><span><span class="badge-num">03</span> MÃ TAG (NO.1 → NO.5)</span></div>
                 <div class="control-row">
-                    <label>Loại:</label>
+                    <label>LOẠI:</label>
                     <select id="qr-id">
                         <option value="0">NO.1</option>
                         <option value="1">NO.2</option>
@@ -747,59 +883,59 @@
                     </select>
                     <label>SL:</label>
                     <input type="number" id="qr-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnQR()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnQR()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 4. Khung khoét đáy -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">04</span> Khung khoét đáy (10×10×5 cm)</div>
+                <div class="section-title"><span><span class="badge-num">04</span> KHUNG KHOÉT ĐÁY (10×10×5CM)</span></div>
                 <div class="control-row">
                     <span>Dày 1cm, lọt lòng 8cm</span>
                     <label>SL:</label>
                     <input type="number" id="hollow-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnHollowBoxes()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnHollowBoxes()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 5. Khối hộp kín full mặt -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">05</span> Khối hộp kín (10×10×5 cm)</div>
+                <div class="section-title"><span><span class="badge-num">05</span> KHỐI HỘP KÍN (10×10×5CM)</span></div>
                 <div class="control-row">
                     <span>Xám nhẹ full các mặt</span>
                     <label>SL:</label>
                     <input type="number" id="solid-box-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnFullBoxes()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnFullBoxes()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 6. Thành cầu -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">06</span> Thành cầu (200×20mm, đế 10mm)</div>
+                <div class="section-title"><span><span class="badge-num">06</span> THÀNH CẦU (200×20MM)</span></div>
                 <div class="control-row">
                     <span>Lan can có khe thoáng</span>
                     <label>SL:</label>
                     <input type="number" id="bridge-rail-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnBridgeRail()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnBridgeRail()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 7. Khung thành -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">07</span> Khung thành (15×10×7 cm)</div>
+                <div class="section-title"><span><span class="badge-num">07</span> KHUNG THÀNH (15×10×7CM)</span></div>
                 <div class="control-row">
                     <span>Khung + lưới ô vuông</span>
                     <label>SL:</label>
                     <input type="number" id="goal-frame-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnGoalFrame()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnGoalFrame()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 8. Bóng bàn -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">08</span> Bóng bàn (Ø40mm)</div>
+                <div class="section-title"><span><span class="badge-num">08</span> BÓNG BÀN (Ø40MM)</span></div>
                 <div class="control-row">
-                    <label>Màu:</label>
+                    <label>MÀU:</label>
                     <select id="pingpong-color">
                         <option value="0xf59e0b" selected>Vàng cam</option>
                         <option value="0xfacc15">Vàng</option>
@@ -810,15 +946,15 @@
                     </select>
                     <label>SL:</label>
                     <input type="number" id="pingpong-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnPingPongBall()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnPingPongBall()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 9. Bảng chỉ dẫn / Biển giao thông -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">09</span> Biển chỉ dẫn (1 mặt vuông)</div>
+                <div class="section-title"><span><span class="badge-num">09</span> BIỂN CHỈ DẪN (1 MẶT VUÔNG)</span></div>
                 <div class="control-row">
-                    <label>Màu:</label>
+                    <label>MÀU:</label>
                     <select id="square-sign-color">
                         <option value="0xef4444">Đỏ</option>
                         <option value="0x22c55e">Xanh lá</option>
@@ -832,15 +968,15 @@
                     </select>
                     <label>SL:</label>
                     <input type="number" id="square-sign-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnSquareSign()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnSquareSign()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 10. Cột biểu tượng thành phố -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">10</span> Cột biểu tượng (Ø40mm × 100mm)</div>
+                <div class="section-title"><span><span class="badge-num">10</span> CỘT BIỂU TƯỢNG (Ø40×100MM)</span></div>
                 <div class="control-row">
-                    <label>Màu:</label>
+                    <label>MÀU:</label>
                     <select id="city-flag-color">
                         <option value="0xdc2626" selected>Đỏ</option>
                         <option value="0x2563eb">Xanh dương</option>
@@ -853,15 +989,15 @@
                     </select>
                     <label>SL:</label>
                     <input type="number" id="city-flag-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnCityMonument()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnCityMonument()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 11. Mã QR Code trụ đứng -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">11</span> Mã QR trụ đứng (100mm)</div>
+                <div class="section-title"><span><span class="badge-num">11</span> MÃ QR TRỤ ĐỨNG (100MM)</span></div>
                 <div class="control-row">
-                    <label>Mã:</label>
+                    <label>MÃ:</label>
                     <select id="qr-stand-id">
                         <option value="0">NO.1</option>
                         <option value="1">NO.2</option>
@@ -869,7 +1005,7 @@
                         <option value="3">NO.4</option>
                         <option value="4">NO.5</option>
                     </select>
-                    <label>Màu:</label>
+                    <label>MÀU:</label>
                     <select id="qr-stand-color">
                         <option value="0xe2e8f0" selected>Xám nhẹ</option>
                         <option value="0x3b82f6">Xanh dương</option>
@@ -880,15 +1016,15 @@
                     </select>
                     <label>SL:</label>
                     <input type="number" id="qr-stand-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnQRStand()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnQRStand()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 12. Đài nhạc nước -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">12</span> Đài nhạc nước (Ø40/30 × 50mm)</div>
+                <div class="section-title"><span><span class="badge-num">12</span> ĐÀI NHẠC NƯỚC (Ø40/30×50MM)</span></div>
                 <div class="control-row">
-                    <label>Màu:</label>
+                    <label>MÀU:</label>
                     <select id="fountain-color">
                         <option value="0x2563eb" selected>Xanh dương</option>
                         <option value="0x06b6d4">Ngọc lam</option>
@@ -900,13 +1036,13 @@
                     </select>
                     <label>SL:</label>
                     <input type="number" id="fountain-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnWaterFountain()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnWaterFountain()">+ TẠO</button>
                 </div>
             </div>
 
             <!-- 13. Khối hình ảnh -->
             <div class="ui-card" data-tab="objects">
-                <div class="section-title"><span class="badge-num">13</span> Khối hình ảnh (Tùy chỉnh)</div>
+                <div class="section-title"><span><span class="badge-num">13</span> KHỐI HÌNH ẢNH</span></div>
                 <div class="control-row">
                     <label>D:</label>
                     <input type="number" id="img-cube-w" value="3" step="any" min="0.1">
@@ -921,7 +1057,7 @@
                     </select>
                 </div>
                 <div class="control-row">
-                    <label>Hình:</label>
+                    <label>HÌNH:</label>
                     <select id="img-cube-type">
                         <option value="house">Ngôi nhà</option>
                         <option value="book">Quyển sách</option>
@@ -929,7 +1065,7 @@
                         <option value="tree">Cây</option>
                         <option value="gear">Bánh răng</option>
                     </select>
-                    <label>Màu:</label>
+                    <label>MÀU:</label>
                     <select id="img-cube-color">
                         <option value="0x111827" selected>Đen</option>
                         <option value="0x2563eb">Xanh dương</option>
@@ -940,40 +1076,41 @@
                     </select>
                     <label>SL:</label>
                     <input type="number" id="img-cube-qty" value="1" min="1" max="100">
-                    <button class="btn-add" onclick="spawnImageCubes()">+ Tạo</button>
+                    <button class="btn-add" onclick="spawnImageCubes()">+ TẠO</button>
                 </div>
             </div>
 
-            <button class="btn-clear" onclick="clearAllObjects()">🗑 Xóa tất cả khối trên sa bàn</button>
+            <button class="btn-clear" onclick="clearAllObjects()">[!] XÓA TẤT CẢ KHỐI TRÊN SA BÀN</button>
 
             <div class="info-text">
-                • <b>Tải Xe (.MTL + .OBJ):</b> Chọn file .MTL và .OBJ rồi bấm <b>Tạo Xe</b>.<br>
-                • <b>Hướng xe &amp; Lưu hướng:</b> Chỉnh vòng/mũi tên trên đầu xe rồi bấm <b>Lưu hướng</b>.<br>
-                • <b>Chuột phải lên khối:</b> Xoay 3D, gắn dính vào xe, hoặc khóa chồng khối.
+                <b>// REDLINE NOTES:</b><br>
+                - Nạp .MTL + .OBJ rồi bấm TẠO XE.<br>
+                - Chỉnh mũi tên hướng trên đầu xe -> bấm LƯU HƯỚNG.<br>
+                - Chuột phải lên khối để xoay 3D hoặc gắn dính vào xe.
             </div>
         </div>
     </div>
 
     <div id="gizmo-guide">
-        <b style="color:#38bdf8; display:block; margin-bottom:4px;">🎯 Đang bật trục xoay 3D</b>
-        <span style="color:#f87171">● Trục X (Đỏ):</span> Lật nghiêng trước / sau<br>
-        <span style="color:#34d399">● Trục Y (Xanh lá):</span> Xoay tròn quanh bàn<br>
-        <span style="color:#60a5fa">● Trục Z (Xanh dương):</span> Lật nghiêng trái / phải<br>
-        <i style="color:#94a3b8; font-size:11px;">* Kéo trực tiếp thân khối để di chuyển</i>
+        <b style="color:var(--bp-cyan); display:block; margin-bottom:4px;">[AXIS GIZMO 3D]</b>
+        <span style="color:#FF5555">● X-AXIS:</span> Lật nghiêng trước / sau<br>
+        <span style="color:#34d399">● Y-AXIS:</span> Xoay tròn quanh bàn<br>
+        <span style="color:#00FFFF">● Z-AXIS:</span> Lật nghiêng trái / phải<br>
+        <span style="font-family:var(--font-note); color:#FF6666;">* Kéo thân khối để di chuyển</span>
     </div>
 
     <div id="context-menu">
-        <div class="menu-item" id="menu-connect-task" onclick="startCreateConnectionPoint()">🔗 <span>Tạo điểm kết nối (Dính xe)</span></div>
-        <div class="menu-item" id="menu-disconnect-task" style="display:none;" onclick="detachSelectedTaskObject()">⛓️‍💥 <span>Hủy điểm kết nối xe</span></div>
+        <div class="menu-item" id="menu-connect-task" onclick="startCreateConnectionPoint()">🔗 <span>TẠO ĐIỂM KẾT NỐI (DÍNH XE)</span></div>
+        <div class="menu-item" id="menu-disconnect-task" style="display:none;" onclick="detachSelectedTaskObject()">⛓️‍💥 <span>HỦY ĐIỂM KẾT NỐI XE</span></div>
         <div class="menu-divider" id="menu-connect-divider"></div>
-        <div class="menu-item" onclick="rotateSelectedY(90)">🔄 <span>Xoay ngang 90° (Mặt bàn)</span></div>
-        <div class="menu-item" onclick="rotateSelectedX(90)">⤴️ <span>Lật đứng 90° (Trước/Sau)</span></div>
-        <div class="menu-item" id="menu-gizmo" onclick="toggleRotateGizmo()">🎯 <span>Hiện trục xoay 3D (X-Y-Z)</span></div>
-        <div class="menu-item" onclick="resetRotationSelected()">⏮ <span>Hướng mặc định (0°)</span></div>
+        <div class="menu-item" onclick="rotateSelectedY(90)">🔄 <span>XOAY NGANG 90° (MẶT BÀN)</span></div>
+        <div class="menu-item" onclick="rotateSelectedX(90)">⤴️ <span>LẬT ĐỨNG 90° (TRƯỚC/SAU)</span></div>
+        <div class="menu-item" id="menu-gizmo" onclick="toggleRotateGizmo()">🎯 <span>HIỆN TRỤC XOAY 3D (X-Y-Z)</span></div>
+        <div class="menu-item" onclick="resetRotationSelected()">⏮ <span>HƯỚNG MẶC ĐỊNH (0°)</span></div>
         <div class="menu-divider"></div>
-        <div class="menu-item" id="menu-fix" onclick="toggleFixSelected()">📌 <span>Fix (Chồng khối lên)</span></div>
+        <div class="menu-item" id="menu-fix" onclick="toggleFixSelected()">📌 <span>FIX (CHỒNG KHỐI LÊN)</span></div>
         <div class="menu-divider"></div>
-        <div class="menu-item delete" onclick="deleteSelectedObject()">🗑 <span>Xóa khối này</span></div>
+        <div class="menu-item delete" onclick="deleteSelectedObject()">🗑 <span>XÓA KHỐI NÀY</span></div>
     </div>
 
     <div id="canvas-container"></div>
@@ -998,12 +1135,10 @@
         const connectBanner = document.getElementById('connect-banner');
         const connectBannerText = document.getElementById('connect-banner-text');
 
-        // Lưu hướng đã chốt để không bị quay về trạng thái ban đầu
         let savedHeadingAngle = 0;
         let savedHeadingCenterLocal = null;
         let hasSavedHeading = false;
 
-        // Dữ liệu file .mtl và .obj do người dùng tải lên
         const ROBOT_FOOTPRINT = 0.25;
         let uploadedMtlText = '';
         let uploadedObjBuffer = null;
@@ -1173,7 +1308,7 @@
             reader.onload = (ev) => {
                 uploadedMtlText = ev.target.result || '';
                 uploadedRobotTemplate = null;
-                setRobotUploadStatus(`Đã nạp .MTL: ${file.name}`);
+                setRobotUploadStatus(`ĐÃ NẠP .MTL: ${file.name}`);
             };
             reader.readAsText(file);
             e.target.value = '';
@@ -1187,7 +1322,7 @@
             reader.onload = (ev) => {
                 uploadedObjBuffer = ev.target.result;
                 uploadedRobotTemplate = null;
-                setRobotUploadStatus(`Đã nạp .OBJ: ${file.name} — bấm Tạo Xe`);
+                setRobotUploadStatus(`ĐÃ NẠP .OBJ: ${file.name} — BẤM TẠO XE`);
             };
             reader.readAsArrayBuffer(file);
             e.target.value = '';
@@ -1195,13 +1330,13 @@
 
         function spawnUploadedRobot() {
             if (!uploadedObjBuffer) {
-                setRobotUploadStatus('⚠ Vui lòng chọn file .OBJ trước khi tạo xe');
+                setRobotUploadStatus('⚠ VUI LÒNG CHỌN FILE .OBJ TRƯỚC');
                 return;
             }
             if (!uploadedRobotTemplate) {
                 const built = buildRobotTemplateFromFiles(uploadedObjBuffer, uploadedMtlText);
                 uploadedRobotTemplate = built.rotGroup;
-                setRobotUploadStatus(`✔ Sẵn sàng (${built.vertCount.toLocaleString()} đỉnh)`);
+                setRobotUploadStatus(`✔ READY (${built.vertCount.toLocaleString()} VERTS)`);
             }
 
             const group = new THREE.Group();
@@ -1238,20 +1373,17 @@
             }
         }
 
-        // 1. Kích thước bảng (đơn vị scene là mét: 1 đơn vị = 1m)
         let BOARD_W = 2.4;
         let BOARD_H = 1.2;
         const BOARD_THICK = 0.025;
         let TOP_Y = BOARD_THICK / 2;
 
-        // 2. Scene, Camera, Renderer
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x0b0f19);
 
         const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.01, 200);
         camera.position.set(0, 2.2, 2.6);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(window.devicePixelRatio);
         renderer.shadowMap.enabled = true;
@@ -1259,7 +1391,6 @@
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-        // 3. OrbitControls & TransformControls
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.05;
@@ -1282,7 +1413,6 @@
             }
         });
 
-        // 4. Ánh sáng
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
         scene.add(ambientLight);
 
@@ -1293,7 +1423,6 @@
         dirLight.shadow.mapSize.height = 2048;
         scene.add(dirLight);
 
-        // 5. Mặt sàn Sa bàn
         let boardGeometry = new THREE.BoxGeometry(BOARD_W, BOARD_THICK, BOARD_H);
         const boardSideMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
         const boardBottomMat = new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.9 });
@@ -1302,12 +1431,23 @@
         canvasPlaceholder.width = 2048;
         canvasPlaceholder.height = 1024;
         const pCtx = canvasPlaceholder.getContext('2d');
-        pCtx.fillStyle = '#ffffff';
+        pCtx.fillStyle = '#002b55';
         pCtx.fillRect(0, 0, 2048, 1024);
-        pCtx.fillStyle = '#64748b';
-        pCtx.font = '54px Arial';
+        pCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+        pCtx.lineWidth = 2;
+        for (let gx = 0; gx <= 2048; gx += 64) {
+            pCtx.beginPath(); pCtx.moveTo(gx, 0); pCtx.lineTo(gx, 1024); pCtx.stroke();
+        }
+        for (let gy = 0; gy <= 1024; gy += 64) {
+            pCtx.beginPath(); pCtx.moveTo(0, gy); pCtx.lineTo(2048, gy); pCtx.stroke();
+        }
+        pCtx.strokeStyle = '#00FFFF';
+        pCtx.lineWidth = 6;
+        pCtx.strokeRect(18, 18, 2012, 988);
+        pCtx.fillStyle = '#FFFFFF';
+        pCtx.font = 'bold 48px monospace';
         pCtx.textAlign = 'center';
-        pCtx.fillText('Chọn hoặc kéo thả file PDF / Ảnh vào đây', 1024, 512);
+        pCtx.fillText('DROP PDF / IMAGE BOARD PLAN HERE', 1024, 512);
 
         const boardTopTexture = new THREE.CanvasTexture(canvasPlaceholder);
         boardTopTexture.colorSpace = THREE.SRGBColorSpace;
@@ -1324,7 +1464,6 @@
         boardMesh.receiveShadow = true;
         scene.add(boardMesh);
 
-        // Chuyển đổi giá trị theo đơn vị sang mét
         function toMeters(value, unit) {
             if (unit === 'mm') return value / 1000;
             if (unit === 'cm') return value / 100;
@@ -1362,7 +1501,7 @@
             const wM = (!isNaN(wVal) && wVal > 0) ? toMeters(wVal, unit) : BOARD_W;
             const hM = (!isNaN(hVal) && hVal > 0) ? toMeters(hVal, unit) : BOARD_H;
             document.getElementById('board-size-preview').textContent =
-                `Hiện tại: ${wM.toFixed(2)}m x ${hM.toFixed(2)}m (${(wM * 100).toFixed(0)}cm x ${(hM * 100).toFixed(0)}cm)`;
+                `DIM: ${wM.toFixed(2)}m x ${hM.toFixed(2)}m (${(wM * 100).toFixed(0)}x${(hM * 100).toFixed(0)}cm)`;
         }
 
         document.getElementById('board-w-input').addEventListener('input', updateBoardSizePreview);
@@ -1397,7 +1536,6 @@
             updateBoardSizePreview();
         }
 
-        // 6. Quản lý tương tác khối & Tính năng Ground Snap + Kết nối dính xe
         const draggableObjects = [];
         const robotVehicles = [];
         const taskAttachments = [];
@@ -1440,10 +1578,10 @@
         function updateConnectBanner() {
             if (linkStep === 'pick-robot-point') {
                 connectBanner.style.display = 'block';
-                connectBannerText.textContent = '🔗 Bước 1/2: Click chọn điểm kết nối trên xe (hoặc đầu xe)';
+                connectBannerText.textContent = '🔗 BƯỚC 1/2: CLICK CHỌN ĐIỂM TRÊN XE ĐỂ GẮN KHỐI';
             } else if (linkStep === 'pick-task-point') {
                 connectBanner.style.display = 'block';
-                connectBannerText.textContent = '🔗 Bước 2/2: Click chọn điểm trên khối nhiệm vụ để dính vào xe';
+                connectBannerText.textContent = '🔗 BƯỚC 2/2: CLICK CHỌN ĐIỂM TRÊN KHỐI NHIỆM VỤ';
             } else {
                 connectBanner.style.display = 'none';
             }
@@ -1483,7 +1621,7 @@
                 new THREE.Vector3(),
                 new THREE.Vector3(0, 0.01, 0)
             ]);
-            const mat = new THREE.LineBasicMaterial({ color: 0x34d399 });
+            const mat = new THREE.LineBasicMaterial({ color: 0x00ffff });
             return new THREE.Line(geo, mat);
         }
 
@@ -1602,11 +1740,11 @@
 
             removeTempRobotAnchor();
 
-            const robotPinMesh = createPinMesh(0x22c55e);
+            const robotPinMesh = createPinMesh(0x00ffff);
             robotPinMesh.position.copy(localRobotAnchor);
             pendingLinkRobotObj.add(robotPinMesh);
 
-            const taskPinMesh = createPinMesh(0xf59e0b);
+            const taskPinMesh = createPinMesh(0xff3333);
             taskPinMesh.position.copy(localTaskAnchor);
             pendingLinkTaskObj.add(taskPinMesh);
 
@@ -1642,12 +1780,12 @@
         function updatePathStatusText() {
             const r = activeRobot || robotVehicles[robotVehicles.length - 1];
             const deg = getHeadingDeg(r);
-            const savedMark = hasSavedHeading ? ' [Đã lưu]' : '';
+            const savedMark = hasSavedHeading ? ' [LOCKED]' : '';
             let extra = '';
-            if (headingArrowVisible) extra = ' | Kéo vòng/tâm hoặc mũi tên rồi bấm Lưu hướng';
-            else if (isMarkingPath) extra = ' | Đang đánh dấu point tự do';
+            if (headingArrowVisible) extra = ' | KÉO VÒNG/MŨI TÊN -> LƯU';
+            else if (isMarkingPath) extra = ' | ĐANG CHẤM POINT';
             document.getElementById('path-status-text').textContent =
-                `Hướng xe: ${deg}°${savedMark} | Số point: ${pathPoints.length}${extra}`;
+                `HDG: ${deg}°${savedMark} | PTS: ${pathPoints.length}${extra}`;
         }
 
         function saveCurrentHeading() {
@@ -1734,16 +1872,16 @@
             const ringGeo = new THREE.RingGeometry(radius - 0.0022, radius + 0.0022, 64);
             ringGeo.rotateX(-Math.PI / 2);
             const ringMat = new THREE.MeshBasicMaterial({
-                color: 0x38bdf8,
+                color: 0x00ffff,
                 side: THREE.DoubleSide,
                 transparent: true,
-                opacity: 0.88
+                opacity: 0.9
             });
             const ring = new THREE.Mesh(ringGeo, ringMat);
             ring.userData.headingRole = 'move-center';
             root.add(ring);
 
-            const tickMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, side: THREE.DoubleSide });
+            const tickMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
             const tickGeo = new THREE.PlaneGeometry(0.0022, 0.007);
             tickGeo.rotateX(-Math.PI / 2);
             for (let t = 0; t < 12; t++) {
@@ -1757,7 +1895,7 @@
 
             const centerHub = new THREE.Mesh(
                 new THREE.CylinderGeometry(0.0115, 0.0115, 0.0055, 24),
-                new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.25 })
+                new THREE.MeshStandardMaterial({ color: 0x00ffff, roughness: 0.25 })
             );
             centerHub.position.set(0, 0.0028, 0);
             centerHub.userData.headingRole = 'move-center';
@@ -1767,9 +1905,9 @@
             rotPivot.rotation.y = robot.userData.headingAngle || 0;
 
             const arrowMat = new THREE.MeshStandardMaterial({
-                color: 0xf97316,
-                emissive: 0xea580c,
-                emissiveIntensity: 0.42,
+                color: 0xff3333,
+                emissive: 0xcc1111,
+                emissiveIntensity: 0.45,
                 roughness: 0.22,
                 metalness: 0.12
             });
@@ -1954,7 +2092,7 @@
             if (pathPoints.length < 2) return;
             const pts3D = pathPoints.map(p => new THREE.Vector3(p.x, TOP_Y + 0.002, p.z));
             const geo = new THREE.BufferGeometry().setFromPoints(pts3D);
-            const mat = new THREE.LineBasicMaterial({ color: 0xfacc15 });
+            const mat = new THREE.LineBasicMaterial({ color: 0x00ffff });
             pathLineMesh = new THREE.Line(geo, mat);
             scene.add(pathLineMesh);
         }
@@ -1965,7 +2103,7 @@
             const idx = pathPoints.length;
             const markerGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.006, 20);
             const markerMat = new THREE.MeshStandardMaterial({
-                color: idx === 1 ? 0x22c55e : (idx === pathPoints.length ? 0xf97316 : 0x38bdf8),
+                color: idx === 1 ? 0x00ffff : (idx === pathPoints.length ? 0xff3333 : 0xffffff),
                 roughness: 0.3
             });
             const marker = new THREE.Mesh(markerGeo, markerMat);
@@ -2865,7 +3003,7 @@
 
                     pendingLinkRobotObj.updateMatrixWorld(true);
                     removeTempRobotAnchor();
-                    tempRobotAnchorMesh = createPinMesh(0x22c55e);
+                    tempRobotAnchorMesh = createPinMesh(0x00ffff);
                     tempRobotAnchorMesh.position.copy(pendingLinkRobotObj.worldToLocal(pendingRobotWorldAnchor.clone()));
                     pendingLinkRobotObj.add(tempRobotAnchorMesh);
 
@@ -2950,11 +3088,30 @@
             if (!transformControls.dragging) controls.enabled = true;
         });
 
+        // Chặn phím tắt mở F12 / DevTools / View Source
+        window.addEventListener('keydown', (e) => {
+            const key = (e.key || '').toUpperCase();
+            const isF12 = e.key === 'F12' || e.keyCode === 123;
+            const isCtrlShiftDevTools = e.ctrlKey && e.shiftKey && (key === 'I' || key === 'J' || key === 'C');
+            const isMacDevTools = e.metaKey && e.altKey && (key === 'I' || key === 'J' || key === 'C');
+            const isViewSource = (e.ctrlKey || e.metaKey) && key === 'U';
+
+            if (isF12 || isCtrlShiftDevTools || isMacDevTools || isViewSource) {
+                e.preventDefault();
+                e.stopPropagation();
+                return false;
+            }
+        }, true);
+
         window.addEventListener('contextmenu', (e) => {
-            if (e.target.closest('#ui-panel') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel') || e.target.closest('#connect-banner') || e.target.closest('#floating-drive-bar')) return;
+            e.preventDefault();
+            if (e.target.closest('#ui-panel') || e.target.closest('#gizmo-guide') || e.target.closest('#btn-open-panel') || e.target.closest('#connect-banner') || e.target.closest('#floating-drive-bar')) {
+                hideContextMenu();
+                return;
+            }
             const target = getIntersectedObject(e);
             if (target) {
-                e.preventDefault(); contextTargetObject = target;
+                contextTargetObject = target;
 
                 const isTaskObj = !target.userData.isRobot;
                 const hasLink = taskAttachments.some(a => a.taskObj === target);
@@ -2962,7 +3119,7 @@
                 document.getElementById('menu-disconnect-task').style.display = (isTaskObj && hasLink) ? 'flex' : 'none';
                 document.getElementById('menu-connect-divider').style.display = isTaskObj ? 'block' : 'none';
 
-                contextMenu.style.left = `${Math.min(e.clientX + 5, window.innerWidth - 250)}px`;
+                contextMenu.style.left = `${Math.min(e.clientX + 5, window.innerWidth - 260)}px`;
                 contextMenu.style.top = `${Math.min(e.clientY + 5, window.innerHeight - 320)}px`;
                 contextMenu.style.display = 'block';
             } else { hideContextMenu(); }
